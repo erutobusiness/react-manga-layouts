@@ -12,7 +12,7 @@ const preview: Preview = {
             storySort: {
                 order: [
                     'Showcase',
-                    ['Introduction', 'KomaStudio', 'MangaShowcase'],
+                    ['Introduction', 'WithMangaEffects', 'KomaStudio'],
                     'Page & Spread',
                     'Reading Modes',
                     'Templates',

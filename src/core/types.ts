@@ -40,6 +40,8 @@ export type PaperFormat =
 
 export type PaperTheme = 'white' | 'dark' | 'cream' | 'transparent';
 
+export type PaperTexture = 'none' | 'magazine' | 'tankobon' | 'vellum' | 'newsprint' | 'halftone';
+
 export type PhysicalEdge = 'top' | 'bottom' | 'left' | 'right';
 
 export type LogicalBleedEdge =

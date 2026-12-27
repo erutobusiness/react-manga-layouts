@@ -59,6 +59,7 @@ export type {
     PanelBorderStyle,
     PanelNode,
     PaperFormat,
+    PaperTexture,
     PaperTheme,
     PhysicalEdge,
     Point,

@@ -13,6 +13,38 @@
     reading-flow: source-order;
 }
 
+/* Layered physical manga book fore-edges (小口の厚み段差) */
+.bookEdge {
+    box-shadow:
+        -3px 0 0 #f4f1e8,
+        -4px 0 0 #cbd5e1,
+        -7px 0 0 #ece8dc,
+        -8px 0 0 #94a3b8,
+        3px 0 0 #f4f1e8,
+        4px 0 0 #cbd5e1,
+        7px 0 0 #ece8dc,
+        8px 0 0 #94a3b8,
+        0 18px 36px rgba(15, 23, 42, 0.24);
+}
+
+.textureLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    overflow: hidden;
+}
+
+.textureHalftone {
+    background-image: radial-gradient(circle, rgba(15, 23, 42, 0.14) 0.9px, transparent 0.9px);
+    background-size: 4px 4px;
+}
+
+.textureNewsprintVignette {
+    box-shadow: inset 0 0 42px rgba(120, 86, 40, 0.22);
+}
+
 .pageStacked {
     padding: 12px;
     overflow: visible;

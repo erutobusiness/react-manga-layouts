@@ -18,7 +18,7 @@ import 'react-manga-layouts/style.css';
 
 ## Exports
 - **Page & Spread**: `MangaPage`, `MangaSpread`, `KomaTier`, `KomaSplit`, `KomaFrame`, `KomaBreakout`, `KomaInset`, `KomaCutIn`, `MangaTemplate`
-- **Guided Reading**: `GuidedReader`, `useKomaReader`, `computePanelFocusTransform`
+- **Guided & Integrated Reading**: `MangaReader`, `GuidedReader`, `useKomaReader`, `computePanelFocusTransform`
 - **Webtoon**: `WebtoonStrip`, `WebtoonBeat`, `WebtoonLayer`, `WebtoonBridge`, `WebtoonStickyScene`, `WebtoonDialogueRail`, `WEBTOON_SPACING_PX`
 - **Pure Core (`react-manga-layouts/core`)**: `computePageLayout`, `computeInscribedRect`, `computeBreakoutClipPathPage`, `PAPER_FORMATS`, `MANGA_PRESETS`, `SPREAD_PRESETS`, `generatePanelBorderPaths`, `measureNormalGutter`
 

@@ -98,6 +98,7 @@
     "prettier": "^3.10.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-manga-effects": "^1.0.0",
     "storybook": "^10.5.7",
     "typescript": "^6.0.3",
     "typescript-7": "npm:typescript@^7.0.2",

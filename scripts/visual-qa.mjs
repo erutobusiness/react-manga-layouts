@@ -255,6 +255,7 @@ async function run() {
     const pageTiles = [];
     const detailTiles = [];
     const webtoonTiles = [];
+    const ecosystemTiles = [];
 
     try {
         const context = await browser.newContext({
@@ -738,6 +739,77 @@ async function run() {
             buffer: await page.screenshot(),
         });
 
+        // 10. Integrated MangaReader (3D page-turn spread -> vertical -> guided + paper texture)
+        await visitStory('reading-modes-mangareader--integrated-chapter-reader');
+        await auditSvgContainment('reading-modes-mangareader--integrated-chapter-reader');
+        ecosystemTiles.push({
+            label: 'MangaReader — 3D Spread + Magazine Grain + Physical Book Fore-Edges',
+            buffer: await page.locator('[data-manga-reader="true"]').first().screenshot(),
+        });
+        await page.locator('[data-reader-next="true"]').click();
+        await page.waitForTimeout(420);
+        const afterTurnPage = await page.evaluate(() =>
+            document.querySelector('[data-manga-reader="true"]')?.getAttribute('data-reader-page'),
+        );
+        await page.locator('[data-reader-mode-btn="vertical"]').click();
+        await page.waitForTimeout(220);
+        const hasVertical = await page.evaluate(() =>
+            Boolean(document.querySelector('[data-reader-vertical="true"]')),
+        );
+        await page.locator('[data-reader-mode-btn="guided"]').click();
+        await page.waitForTimeout(220);
+        const hasGuided = await page.evaluate(() =>
+            Boolean(document.querySelector('[data-guided-reader="true"]')),
+        );
+        record(
+            'manga-reader:modes-and-turn',
+            afterTurnPage === '3' && hasVertical && hasGuided,
+            `afterTurnPage=${afterTurnPage}, vertical=${hasVertical}, guided=${hasGuided}`,
+        );
+
+        // 11. Official react-manga-effects Integration Showcase (Combined Battle Spread & Webtoon)
+        await visitStory('showcase-withmangaeffects--combined-battle-spread');
+        await auditSvgContainment('showcase-withmangaeffects--combined-battle-spread');
+        const effectsSpreadAudit = await page.evaluate(() => ({
+            hasTexture: Boolean(document.querySelector('[data-manga-layer="texture"]')),
+            hasBookEdge:
+                document.querySelector('[data-manga-page="true"]')?.getAttribute('data-book-edge') ===
+                'true',
+            hasCanvasSpeedLines: document.querySelectorAll('canvas').length >= 2,
+            hasCutIn: Boolean(document.querySelector('[data-manga-cutin="true"]')),
+        }));
+        record(
+            'with-manga-effects:battle-spread',
+            effectsSpreadAudit.hasTexture &&
+                effectsSpreadAudit.hasBookEdge &&
+                effectsSpreadAudit.hasCanvasSpeedLines &&
+                effectsSpreadAudit.hasCutIn,
+            JSON.stringify(effectsSpreadAudit),
+        );
+        ecosystemTiles.push({
+            label: 'react-manga-layouts × react-manga-effects — Combined Shonen Double-Spread',
+            buffer: await page.locator('[data-manga-page="true"]').first().screenshot(),
+        });
+
+        await visitStory('showcase-withmangaeffects--combined-webtoon-episode');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.addStyleTag({
+            content: '[data-webtoon-beat="true"] { content-visibility: visible !important; }',
+        });
+        await page.waitForTimeout(150);
+        ecosystemTiles.push({
+            label: 'react-manga-layouts × react-manga-effects — Combined Webtoon Episode',
+            buffer: await page.locator('[data-webtoon-strip="true"]').first().screenshot(),
+        });
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+        // Paper textures showcase screenshot
+        await visitStory('reading-modes-mangareader--paper-textures-showcase');
+        ecosystemTiles.push({
+            label: 'MangaReader — Newsprint Vintage Texture & Layered Book Edges',
+            buffer: await page.locator('[data-manga-reader="true"]').first().screenshot(),
+        });
+
         // Remaining stories runtime sweep
         const checkedIds = new Set([
             'page-spread-mangapage--japanese-action-page',
@@ -748,10 +820,14 @@ async function run() {
             'page-spread-mangaspread--unified-battle-spread',
             'page-spread-mangaspread--climax-double-spread',
             'reading-modes-guidedreader--interactive-guided-view',
+            'reading-modes-mangareader--integrated-chapter-reader',
+            'reading-modes-mangareader--paper-textures-showcase',
             'templates-mangatemplate--all-presets-catalog',
             'webtoon-webtoonstrip--episode-vertical-scroll',
             'webtoon-webtoonstrip--pacing-rhythm-scale',
             'showcase-komastudio--interactive-builder',
+            'showcase-withmangaeffects--combined-battle-spread',
+            'showcase-withmangaeffects--combined-webtoon-episode',
         ]);
         for (const story of allStories) {
             if (!checkedIds.has(story.id)) {
@@ -778,6 +854,12 @@ async function run() {
             webtoonTiles,
             path.join(OUT_DIR, 'contact-sheet-webtoon.png'),
             'react-manga-layouts — Tier 3 Contact Sheet: Presets, Webtoon & Koma Studio',
+        );
+        await buildContactSheet(
+            sheetPage,
+            ecosystemTiles,
+            path.join(OUT_DIR, 'contact-sheet-ecosystem.png'),
+            'react-manga-layouts — Tier 3 Contact Sheet: Integrated MangaReader, Paper Textures & react-manga-effects',
         );
 
         await context.close();

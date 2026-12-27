@@ -33,6 +33,8 @@ export interface MangaSpreadProps {
     singlePageBehavior?: SinglePageBehavior;
     /** Renders a realistic paper fold shadow along the center binding spine. @default true */
     spineShadow?: boolean;
+    /** Renders physical layered book fore-edges (小口のページ束厚み) along left & right spread edges. @default false */
+    bookEdge?: boolean;
     /** Optional gap between left and right pages in pixels. @default 0 */
     spineGap?: number;
     /**
@@ -54,6 +56,7 @@ export const MangaSpread: React.FC<MangaSpreadProps> = ({
     stackBreakpoint = 480,
     singlePageBehavior = 'scroll',
     spineShadow = true,
+    bookEdge = false,
     spineGap = 0,
     spreadOverlay,
     ariaLabel = 'Manga double-page spread',
@@ -140,7 +143,10 @@ export const MangaSpread: React.FC<MangaSpreadProps> = ({
                     className={[
                         styles.pagesContainer,
                         isTwoPageSpread ? styles.twoPageGrid : styles.verticalList,
-                    ].join(' ')}
+                        bookEdge && isTwoPageSpread ? styles.bookEdge : '',
+                    ]
+                        .filter(Boolean)
+                        .join(' ')}
                     style={
                         isTwoPageSpread
                             ? { columnGap: safeSpineGap }

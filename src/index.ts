@@ -11,8 +11,9 @@ export {
 } from './components/KomaSplit';
 export { MangaTemplate } from './components/MangaTemplate';
 
-// Guided Reading
+// Guided & Integrated Reading
 export { GuidedReader, useKomaReader, computePanelFocusTransform } from './components/GuidedReader';
+export { MangaReader } from './components/MangaReader';
 
 // Vertical-Scroll Webtoon Components
 export {
@@ -69,6 +70,12 @@ export type {
     KomaViewportTransform,
 } from './components/GuidedReader';
 export type {
+    MangaReaderProps,
+    MangaReaderPage,
+    ReaderViewMode,
+    PageTurnStyle,
+} from './components/MangaReader';
+export type {
     WebtoonStripProps,
     WebtoonTheme,
     WebtoonBeatProps,
@@ -106,6 +113,7 @@ export type {
     PanelNode,
     PaperFormat,
     PaperFormatSpec,
+    PaperTexture,
     PaperTheme,
     PhysicalEdge,
     Point,

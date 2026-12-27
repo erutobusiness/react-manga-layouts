@@ -13,7 +13,10 @@ All notable changes to `react-manga-layouts` are documented in this file.
   - `MangaPage`, `KomaTier`, `KomaSplit`, `KomaFrame` with DOM reading order (`1..N`), `safeContent` padding, unified spread `spineShadow`, and toggleable commercial `showManuscriptGuides` (inner live frame, tombo crosses, spine safety zone).
   - `KomaBreakout` supporting half-clipped edge escapes (`escapeEdges`) and smooth circular SVG `<feMorphology>` dilation `whiteBacking`.
   - Multi-shape `KomaInset` (`rect`, `slant`, `circle`, `diamond`, `hexagon`, `jagged`) and full-width diagonal `KomaCutIn` strips.
-  - `MangaSpread`, `GuidedReader`, `useKomaReader`, `MangaTemplate`, and 8 commercial presets (`MANGA_PRESETS` including `unifiedSpreadBattle`).
+  - `MangaSpread`, `MangaReader` (all-in-one reader switching live between 3D page-turn spreads, single page, continuous vertical Webtoon scroll, and Guided View), `GuidedReader`, `useKomaReader`, `MangaTemplate`, and 8 commercial presets (`MANGA_PRESETS` including `unifiedSpreadBattle`).
+  - Tactile print `paperTexture` (`magazine`, `tankobon`, `vellum`, `newsprint`, `halftone`) overlaid across paper, art, and borders via SVG grain filters, plus physical layered `bookEdge` fore-edges.
+- **Official `react-manga-effects` Integration Showcase**:
+  - `Showcase/WithMangaEffects` Storybook demos combining `react-manga-layouts` unified spreads and Webtoons with live `SpeechBubble`, `ConcentrationLines`, `BetaFlash`, `LinearSpeedLines`, `ScreenTone`, `Onomatopoeia`, `Manpu`, `ScreenShake`, and `FlashFade` while keeping both packages zero-dependency at runtime.
 - **Hit-Webtoon Vertical-Scroll System**:
   - `WebtoonStrip`, `WebtoonBeat` (S-curve `left`/`right` alignment, width presets, `overlap`, angle-synced diagonal cuts, `breakout` slot, proportional spacing, inter-panel gradient transitions), `WebtoonLayer`, `WebtoonBridge`, `WebtoonStickyScene`, and `WebtoonDialogueRail`.
 - **Interactive Studio, AI Docs & 3-Tier Visual QA**:

@@ -8,6 +8,7 @@ import {
     type MangaPresetName,
     type PanelBorderStyle,
     type PaperFormat,
+    type PaperTexture,
     type PaperTheme,
     type ReadingDirection,
 } from '../index';
@@ -69,6 +70,7 @@ const KomaStudioView: React.FC = () => {
     const [format, setFormat] = useState<PaperFormat>('spread-b5');
     const [direction, setDirection] = useState<ReadingDirection>('rtl');
     const [paperTheme, setPaperTheme] = useState<PaperTheme>('white');
+    const [paperTexture, setPaperTexture] = useState<PaperTexture>('magazine');
     const [borderOverride, setBorderOverride] = useState<PanelBorderStyle | 'preset'>('preset');
     const [rowGutter, setRowGutter] = useState(18);
     const [columnGutter, setColumnGutter] = useState(10);
@@ -78,6 +80,7 @@ const KomaStudioView: React.FC = () => {
     const [showBadges, setShowBadges] = useState(true);
     const [showGuides, setShowGuides] = useState(true);
     const [spineShadow, setSpineShadow] = useState(true);
+    const [bookEdge, setBookEdge] = useState(true);
     const [copied, setCopied] = useState(false);
 
     const preset = MANGA_PRESETS[presetKey];
@@ -103,10 +106,12 @@ import { MangaTemplate } from 'react-manga-layouts';
     format="${format}"
     readingDirection="${direction}"
     paperTheme="${paperTheme}"
+    paperTexture="${paperTexture}"
     rowGutter={${rowGutter}}
     columnGutter={${columnGutter}}
     borderWidth={${borderWidth}}
     spineShadow={${spineShadow}}
+    bookEdge={${bookEdge}}
     showManuscriptGuides={${showGuides}}
     responsive="${previewMobile ? 'stack' : 'auto'}"
     panels={{
@@ -118,10 +123,12 @@ ${preset.panelIds.map((id) => `        ${id}: <PanelArt id="${id}" />,`).join('\
         format,
         direction,
         paperTheme,
+        paperTexture,
         rowGutter,
         columnGutter,
         borderWidth,
         spineShadow,
+        bookEdge,
         showGuides,
         previewMobile,
         preset.panelIds,
@@ -277,18 +284,42 @@ ${preset.panelIds.map((id) => `        ${id}: <PanelArt id="${id}" />,`).join('\
                             fontWeight: 700,
                         }}
                     >
-                        Paper Theme
+                        Paper Texture
                         <select
-                            value={paperTheme}
-                            onChange={(e) => setPaperTheme(e.target.value as PaperTheme)}
+                            value={paperTexture}
+                            onChange={(e) => setPaperTexture(e.target.value as PaperTexture)}
                             style={{ padding: 6 }}
                         >
-                            <option value="white">White</option>
-                            <option value="cream">Cream</option>
-                            <option value="dark">Dark (回想)</option>
+                            <option value="none">Digital White</option>
+                            <option value="magazine">Magazine (雑誌ざら紙)</option>
+                            <option value="tankobon">Tankobon (単行本)</option>
+                            <option value="vellum">Vellum (原稿ケント)</option>
+                            <option value="newsprint">Newsprint (古紙)</option>
+                            <option value="halftone">Halftone (網点地紋)</option>
                         </select>
                     </label>
                 </div>
+
+                <label
+                    style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 4,
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                    }}
+                >
+                    Paper Theme
+                    <select
+                        value={paperTheme}
+                        onChange={(e) => setPaperTheme(e.target.value as PaperTheme)}
+                        style={{ padding: 6 }}
+                    >
+                        <option value="white">White</option>
+                        <option value="cream">Cream</option>
+                        <option value="dark">Dark (回想)</option>
+                    </select>
+                </label>
 
                 <label style={{ fontSize: '0.8rem', fontWeight: 700 }}>
                     段間ガター (rowGutter): {rowGutter}px
@@ -363,6 +394,14 @@ ${preset.panelIds.map((id) => `        ${id}: <PanelArt id="${id}" />,`).join('\
                             onChange={(e) => setSpineShadow(e.target.checked)}
                         />{' '}
                         ノド影
+                    </label>
+                    <label>
+                        <input
+                            type="checkbox"
+                            checked={bookEdge}
+                            onChange={(e) => setBookEdge(e.target.checked)}
+                        />{' '}
+                        小口厚み
                     </label>
                     <label>
                         <input
@@ -443,10 +482,12 @@ ${preset.panelIds.map((id) => `        ${id}: <PanelArt id="${id}" />,`).join('\
                         format={format}
                         readingDirection={direction}
                         paperTheme={paperTheme}
+                        paperTexture={paperTexture}
                         rowGutter={rowGutter}
                         columnGutter={columnGutter}
                         borderWidth={borderWidth}
                         spineShadow={spineShadow}
+                        bookEdge={bookEdge}
                         showManuscriptGuides={showGuides}
                         responsive={previewMobile ? 'stack' : 'page'}
                         showReadingOrderBadges={showBadges}

@@ -9,6 +9,7 @@ import {
     type PageSide,
     type PanelNode,
     type PaperFormat,
+    type PaperTexture,
     type PaperTheme,
     type ReadingDirection,
     type SplitNode,
@@ -60,7 +61,13 @@ export interface MangaPageProps {
     maxAngle?: number;
     /** Paper surface theme (`white`, `dark` for flashbacks, `cream`, or `transparent`). @default 'white' */
     paperTheme?: PaperTheme;
-    /** Custom paper background color (overrides `paperTheme`). */
+    /**
+     * Tactile print paper texture overlaid seamlessly across paper, art, and ink borders:
+     * `'none' | 'magazine' | 'tankobon' | 'vellum' | 'newsprint' | 'halftone'`.
+     * @default 'none'
+     */
+    paperTexture?: PaperTexture;
+    /** Custom paper background color (overrides `paperTheme` and `paperTexture` tint). */
     paperColor?: string;
     /** Optional full-page background element rendered on the `paper` layer beneath all panels. */
     background?: React.ReactNode;
@@ -70,6 +77,11 @@ export interface MangaPageProps {
      * @default false
      */
     spineShadow?: boolean;
+    /**
+     * Renders layered physical book fore-edges (小口のページ束厚み影) along outer page sides.
+     * @default false
+     */
+    bookEdge?: boolean;
     /**
      * Overlays commercial Japanese manga manuscript guides (内枠 live frame, corner/center tombo
      * registration marks, and center spine safety band on unified spreads) in faint cyan ink.
@@ -121,6 +133,24 @@ const PAPER_THEME_COLORS: Record<PaperTheme, string> = {
     dark: '#090c14',
     cream: '#f8f4e8',
     transparent: 'transparent',
+};
+
+const TEXTURE_DEFAULT_TINTS: Record<Exclude<PaperTexture, 'none'>, string | null> = {
+    magazine: '#f3efe3',
+    tankobon: '#f9f5ea',
+    vellum: '#fcfbf7',
+    newsprint: '#ede4cf',
+    halftone: null,
+};
+
+const TEXTURE_NOISE_CONFIG: Record<
+    'magazine' | 'tankobon' | 'vellum' | 'newsprint',
+    { freq: string; octaves: number; opacity: number; contrast: number }
+> = {
+    magazine: { freq: '0.82', octaves: 3, opacity: 0.16, contrast: 1.4 },
+    tankobon: { freq: '1.15', octaves: 3, opacity: 0.09, contrast: 1.2 },
+    vellum: { freq: '1.45', octaves: 2, opacity: 0.07, contrast: 1.1 },
+    newsprint: { freq: '0.62', octaves: 4, opacity: 0.24, contrast: 1.65 },
 };
 
 function flattenReactChildren(children: React.ReactNode): React.ReactElement[] {
@@ -296,9 +326,11 @@ export const MangaPage: React.FC<MangaPageProps> = ({
     borderColor,
     maxAngle = 26,
     paperTheme = 'white',
+    paperTexture = 'none',
     paperColor,
     background,
     spineShadow = false,
+    bookEdge = false,
     showManuscriptGuides = false,
     responsive = 'page',
     stackBreakpoint = 480,
@@ -331,7 +363,11 @@ export const MangaPage: React.FC<MangaPageProps> = ({
     const effectiveDirection: ReadingDirection =
         readingDirection ?? spreadCtx?.readingDirection ?? 'rtl';
     const effectiveSide: PageSide | undefined = pageSide ?? spreadSide ?? undefined;
-    const effectivePaperColor = paperColor ?? PAPER_THEME_COLORS[paperTheme];
+    const textureTint =
+        paperTexture !== 'none' && paperTheme === 'white'
+            ? TEXTURE_DEFAULT_TINTS[paperTexture]
+            : null;
+    const effectivePaperColor = paperColor ?? textureTint ?? PAPER_THEME_COLORS[paperTheme];
     const effectiveBorderColor = borderColor ?? (paperTheme === 'dark' ? '#f8fafc' : '#111111');
 
     const safeBreakpoint = sanitizePositive(stackBreakpoint, 160, 480);
@@ -461,9 +497,12 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                 data-reading-direction={effectiveDirection}
                 data-page-side={computed.pageSide}
                 data-paper-theme={paperTheme}
+                data-paper-texture={paperTexture}
+                data-book-edge={bookEdge ? 'true' : 'false'}
                 className={[
                     styles.page,
                     resolvedMode === 'stack' ? styles.pageStacked : styles.pageCanvas,
+                    bookEdge && resolvedMode === 'page' ? styles.bookEdge : '',
                     className,
                 ]
                     .filter(Boolean)
@@ -819,6 +858,82 @@ export const MangaPage: React.FC<MangaPageProps> = ({
                         data-manga-layer="spine"
                         aria-hidden="true"
                     />
+                )}
+
+                {/* Tactile print paper texture overlay (grain, newsprint vignette, or halftone) */}
+                {paperTexture !== 'none' && (
+                    <div
+                        data-manga-layer="texture"
+                        data-texture-kind={paperTexture}
+                        className={[
+                            styles.textureLayer,
+                            paperTexture === 'halftone' ? styles.textureHalftone : '',
+                            paperTexture === 'newsprint' ? styles.textureNewsprintVignette : '',
+                        ]
+                            .filter(Boolean)
+                            .join(' ')}
+                        aria-hidden="true"
+                    >
+                        {paperTexture !== 'halftone' && (
+                            <svg
+                                width="100%"
+                                height="100%"
+                                preserveAspectRatio="none"
+                                style={{ display: 'block', width: '100%', height: '100%' }}
+                            >
+                                <defs>
+                                    <filter id={`${pageUid}-paper-grain`}>
+                                        <feTurbulence
+                                            type="fractalNoise"
+                                            baseFrequency={TEXTURE_NOISE_CONFIG[paperTexture].freq}
+                                            numOctaves={TEXTURE_NOISE_CONFIG[paperTexture].octaves}
+                                            seed="42"
+                                            stitchTiles="stitch"
+                                        />
+                                        <feColorMatrix type="saturate" values="0" />
+                                        <feComponentTransfer>
+                                            <feFuncR
+                                                type="linear"
+                                                slope={TEXTURE_NOISE_CONFIG[paperTexture].contrast}
+                                                intercept={
+                                                    -(
+                                                        TEXTURE_NOISE_CONFIG[paperTexture]
+                                                            .contrast - 1
+                                                    ) / 2
+                                                }
+                                            />
+                                            <feFuncG
+                                                type="linear"
+                                                slope={TEXTURE_NOISE_CONFIG[paperTexture].contrast}
+                                                intercept={
+                                                    -(
+                                                        TEXTURE_NOISE_CONFIG[paperTexture]
+                                                            .contrast - 1
+                                                    ) / 2
+                                                }
+                                            />
+                                            <feFuncB
+                                                type="linear"
+                                                slope={TEXTURE_NOISE_CONFIG[paperTexture].contrast}
+                                                intercept={
+                                                    -(
+                                                        TEXTURE_NOISE_CONFIG[paperTexture]
+                                                            .contrast - 1
+                                                    ) / 2
+                                                }
+                                            />
+                                        </feComponentTransfer>
+                                    </filter>
+                                </defs>
+                                <rect
+                                    width="100%"
+                                    height="100%"
+                                    filter={`url(#${pageUid}-paper-grain)`}
+                                    opacity={TEXTURE_NOISE_CONFIG[paperTexture].opacity}
+                                />
+                            </svg>
+                        )}
+                    </div>
                 )}
 
                 {/* Layer 4: Breakout portal host (characters/effects escaping panel borders) */}

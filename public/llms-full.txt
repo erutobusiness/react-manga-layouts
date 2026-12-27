@@ -40,7 +40,9 @@ Props:
 - `borderWidth?: number` (default `3`)
 - `borderColor?: string` (default `'#111111'`, or `'#f8fafc'` when `paperTheme="dark"`)
 - `paperTheme?: 'white' | 'dark' | 'cream' | 'transparent'` (default `'white'`)
+- `paperTexture?: 'none' | 'magazine' | 'tankobon' | 'vellum' | 'newsprint' | 'halftone'` (default `'none'`; tactile SVG fiber grain & halftone overlay blending across paper, art, and ink)
 - `spineShadow?: boolean` (realistic center binding shading on unified spread formats)
+- `bookEdge?: boolean` (layered physical book fore-edges along left/right sides)
 - `showManuscriptGuides?: boolean` (overlays inner frame, center tombo registration crosses, and spine safety zone)
 - `responsive?: 'page' | 'stack' | 'auto'` (default `'page'`)
 - `stackBreakpoint?: number` (default `480`)
@@ -87,6 +89,12 @@ Portals content out of its parent `<KomaFrame>` clip-path while remaining anchor
 - `singlePageBehavior?: 'scroll' | 'paged'` (default `'scroll'`)
 - `spineShadow?: boolean` (default `true`), `spineGap?: number` (default `0`)
 - `spreadOverlay?: ReactNode` (spans across the center spine)
+
+### `<MangaReader>` (Integrated All-in-One Reader)
+- `pages: MangaReaderPage[]` (`{ id, title?, element?, layout?, panels?, pageProps? }`)
+- `initialMode?: 'spread' | 'single' | 'vertical' | 'guided'` (default `'spread'`)
+- `pageTurnStyle?: 'flip' | 'slide' | 'fade' | 'none'` (default `'flip'` 3D page turn)
+- `paperTexture?: PaperTexture`, `spineShadow?: boolean`, `bookEdge?: boolean`, `showToolbar?: boolean`, `clickZones?: boolean`
 
 ### `<GuidedReader>` & `useKomaReader`
 - Smoothly zooms and pans panel-by-panel in reading order.
