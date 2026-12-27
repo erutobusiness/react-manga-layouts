@@ -23,9 +23,11 @@ Before committing changes, verify all checks pass locally:
 2. `npm run lint`
 3. `npm test`
 4. `npm run build`
-5. `npm run typecheck:next`
-6. `npm run build-storybook`
-7. `npm run qa:visual`
+5. `npm run generate:registry`
+6. `npm run verify:pkg`
+7. `npm run typecheck:next`
+8. `npm run build-storybook`
+9. `npm run qa:visual`
 
 ## Release & Versioning
 - Follow Semantic Versioning and Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`).

@@ -10,6 +10,13 @@ Import stylesheet once:
 ```tsx
 import 'react-manga-layouts/style.css';
 ```
+Or install copy-owned source modules via shadcn registry:
+```bash
+npx shadcn add https://erutobusiness.github.io/react-manga-layouts/r/manga-page.json
+npx shadcn add https://erutobusiness.github.io/react-manga-layouts/r/manga-reader.json
+npx shadcn add https://erutobusiness.github.io/react-manga-layouts/r/webtoon.json
+```
+Registry index: `https://erutobusiness.github.io/react-manga-layouts/r/registry.json`
 
 ## Sibling Package Boundary
 - Use `react-manga-layouts` for panel geometry, slanted equal-width gutters, reading order (`rtl`/`ltr`), full-bleed trim extensions, unified double-page spreads, half-clipped breakouts, cut-ins, multi-shape inset panels, Guided View, and vertical-scroll Webtoons.

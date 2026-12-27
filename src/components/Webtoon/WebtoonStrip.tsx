@@ -21,6 +21,8 @@ export interface WebtoonStripProps {
     ariaLabel?: string;
     className?: string;
     style?: React.CSSProperties;
+    /** Optional React 19 ref forwarded to the strip container. */
+    ref?: React.Ref<HTMLDivElement>;
     children?: React.ReactNode;
 }
 
@@ -50,6 +52,7 @@ export const WebtoonStrip: React.FC<WebtoonStripProps> = ({
     ariaLabel = 'Webtoon vertical strip',
     className = '',
     style,
+    ref,
     children,
 }) => {
     const resolvedMaxWidth =
@@ -68,6 +71,7 @@ export const WebtoonStrip: React.FC<WebtoonStripProps> = ({
 
     return (
         <div
+            ref={ref}
             role="region"
             aria-label={ariaLabel}
             data-webtoon-strip="true"

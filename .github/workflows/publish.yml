@@ -37,6 +37,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Generate registry & verify package
+        run: |
+          npm run generate:registry
+          npm run verify:pkg
+
       - name: Typecheck (next)
         run: npm run typecheck:next
 

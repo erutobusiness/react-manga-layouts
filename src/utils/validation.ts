@@ -1,3 +1,5 @@
+import type React from 'react';
+
 /**
  * Numeric validation and sanitization helpers shared across the layout engine and components.
  * Invalid values (NaN, Infinity, negative sizes) fall back cleanly rather than throwing.
@@ -33,3 +35,23 @@ export const sanitizeRatios = (ratios: readonly number[] | undefined, count: num
     }
     return result;
 };
+
+/**
+ * Merges an internal ref object with an optional React 19 consumer `ref` prop.
+ */
+export function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null): void {
+    if (!ref) return;
+    if (typeof ref === 'function') {
+        ref(value);
+    } else {
+        (ref as { current: T | null }).current = value;
+    }
+}
+
+export function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>): React.RefCallback<T> {
+    return (node) => {
+        for (const r of refs) {
+            assignRef(r, node);
+        }
+    };
+}

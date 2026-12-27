@@ -51,6 +51,8 @@ export interface MangaReaderProps {
     onModeChange?: (mode: ReaderViewMode) => void;
     className?: string;
     style?: React.CSSProperties;
+    /** Optional React 19 ref forwarded to the reader root container. */
+    ref?: React.Ref<HTMLDivElement>;
 }
 
 const MODE_LABELS: Record<ReaderViewMode, string> = {
@@ -90,6 +92,7 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
     onModeChange,
     className = '',
     style,
+    ref,
 }) => {
     const totalPages = pages.length;
     const [mode, setMode] = useState<ReaderViewMode>(initialMode);
@@ -246,6 +249,7 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
 
     return (
         <div
+            ref={ref}
             className={[styles.readerShell, className].filter(Boolean).join(' ')}
             style={style}
             tabIndex={0}

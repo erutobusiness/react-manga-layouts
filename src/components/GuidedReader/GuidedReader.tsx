@@ -33,6 +33,7 @@ export const GuidedReader: React.FC<GuidedReaderProps> = ({
     readingDirection = 'rtl',
     className = '',
     style,
+    ref,
     ...pageProps
 }) => {
     const [computedLayout, setComputedLayout] = useState<ComputedPageLayout | null>(null);
@@ -125,6 +126,7 @@ export const GuidedReader: React.FC<GuidedReaderProps> = ({
 
     return (
         <div
+            ref={ref}
             className={[styles.readerRoot, className].filter(Boolean).join(' ')}
             style={style}
             tabIndex={0}

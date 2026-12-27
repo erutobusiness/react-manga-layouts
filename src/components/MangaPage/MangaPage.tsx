@@ -31,7 +31,7 @@ import {
     type KomaSplitProps,
     type KomaTierProps,
 } from '../KomaSplit';
-import { sanitizePositive } from '../../utils/validation';
+import { mergeRefs, sanitizePositive } from '../../utils/validation';
 import styles from './MangaPage.module.css';
 
 export type MangaPageResponsiveMode = 'page' | 'stack' | 'auto';
@@ -112,6 +112,8 @@ export interface MangaPageProps {
     ariaLabel?: string;
     className?: string;
     style?: React.CSSProperties;
+    /** Optional React 19 ref forwarded to the root page container. */
+    ref?: React.Ref<HTMLDivElement>;
     children?: React.ReactNode;
 }
 
@@ -342,6 +344,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
     ariaLabel = 'Manga page',
     className = '',
     style,
+    ref,
     children,
 }) => {
     const spreadCtx = useSpreadContext();
@@ -486,10 +489,12 @@ export const MangaPage: React.FC<MangaPageProps> = ({
 
     const showUnifiedSpine = resolvedMode === 'page' && spineShadow && Boolean(computed.spineZone);
 
+    const mergedPageRef = useMemo(() => mergeRefs(containerRef, ref), [ref]);
+
     return (
         <MangaPageProvider value={contextValue}>
             <div
-                ref={containerRef}
+                ref={mergedPageRef}
                 role="region"
                 aria-label={ariaLabel}
                 data-manga-page="true"

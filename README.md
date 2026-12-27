@@ -6,8 +6,9 @@
 [![CI](https://github.com/erutobusiness/react-manga-layouts/actions/workflows/ci.yml/badge.svg)](https://github.com/erutobusiness/react-manga-layouts/actions/workflows/ci.yml)
 [![Storybook](https://img.shields.io/badge/Storybook-Live%20Demo-ff4785?logo=storybook&logoColor=white)](https://erutobusiness.github.io/react-manga-layouts/)
 
-**Live Interactive Demo (Storybook):** https://erutobusiness.github.io/react-manga-layouts/  
-**LLM Documentation:** [`llms.txt`](./public/llms.txt) · [`llms-full.txt`](./public/llms-full.txt)
+**Live Interactive Demo (Storybook):** https://erutobusiness.github.io/react-manga-layouts/ | [日本語 README](https://github.com/erutobusiness/react-manga-layouts/blob/main/README.ja.md) | [llms.txt](https://erutobusiness.github.io/react-manga-layouts/llms.txt)
+
+![react-manga-layouts Interactive Showcase](https://raw.githubusercontent.com/erutobusiness/react-manga-layouts/main/demo.png)
 
 ## Companion Library Architecture
 
@@ -24,7 +25,8 @@ Both packages have **zero runtime dependencies** on each other and combine clean
 - **CLIP STUDIO PAINT-inspired 5-layer breakouts, cut-ins & multi-shape insets**: `<KomaBreakout>` supports **half-clipped breakouts** (`escapeEdges={['top']}` — head/weapon pierces top border while torso clips cleanly at bottom) and smooth circular SVG `<feMorphology>` dilation `whiteBacking`; `<KomaCutIn>` slices full-width diagonal eye/action strips; `<KomaInset>` supports `rect`, `slant`, `circle`, `diamond`, `hexagon`, and `jagged` silhouettes
 - **Spreads & 4 responsive reading modes**: both 2-page `<MangaSpread>` and continuous unified `spread-b5` canvases with realistic binding spine shading, single-page fallback, reading-order-preserving mobile `stack` mode, and smooth zoom/pan `<GuidedReader>` (`useKomaReader`)
 - **Hit-Webtoon vertical-scroll engine**: `<WebtoonStrip>`, `<WebtoonBeat>` (S-curve `left`/`right` alignment, `overlap`, angle-synced diagonal cuts, unclipped `breakout` slot, proportional "ma" pacing `none`..`cliffhanger`, inter-panel gradient transitions), `<WebtoonLayer>` (5-depth CSS Scroll-Driven parallax), `<WebtoonBridge>`, `<WebtoonDialogueRail>` (zigzag S-curve bubbles), and `<WebtoonStickyScene>` (pinned `position: sticky` scrollytelling)
-- **SSR & Next.js App Router ready**: `"use client"` UI entry, React-free pure TypeScript `./core` subpath, `React.useId()`, and guarded browser APIs
+- **Tailwind CSS v4, React 19 & Next.js App Router ready**: `@layer manga-layouts` stylesheet wrapping (zero specificity fights with Tailwind utilities), React 19 `ref` passthrough, `"use client"` UI entry, React-free pure TypeScript `./core` subpath, `React.useId()`, and deterministic SSR (`renderToString` tested across every export)
+- **Install via npm or `shadcn` registry**: copy source modules directly with `npx shadcn add https://erutobusiness.github.io/react-manga-layouts/r/manga-page.json` (all 7 items verified independently with strict `tsc --noEmit`)
 - **3-Tier Automated Visual QA**: Vitest geometric invariant contracts, real headless Chromium DOM/SVG/half-clip/spread/Webtoon audits, and 2× close-up contact sheets
 
 ## Component, Hook & Core Catalog
@@ -50,6 +52,23 @@ Import the stylesheet once at your app entry point:
 ```tsx
 import 'react-manga-layouts/style.css';
 ```
+
+### Copy-Owned Source Installation (`shadcn` Registry)
+
+Install individual layout modules directly into your codebase without adding a package dependency:
+
+```bash
+npx shadcn add https://erutobusiness.github.io/react-manga-layouts/r/manga-page.json
+npx shadcn add https://erutobusiness.github.io/react-manga-layouts/r/manga-reader.json
+npx shadcn add https://erutobusiness.github.io/react-manga-layouts/r/webtoon.json
+```
+
+Browse all 7 items at [`/r/registry.json`](https://erutobusiness.github.io/react-manga-layouts/r/registry.json).
+
+### AI Coding Agents (`llms.txt`)
+
+- Concise index: `https://erutobusiness.github.io/react-manga-layouts/llms.txt`
+- Complete TypeScript API reference: `https://erutobusiness.github.io/react-manga-layouts/llms-full.txt`
 
 ## Quick Start
 
@@ -151,14 +170,16 @@ git clone https://github.com/erutobusiness/react-manga-layouts.git
 cd react-manga-layouts
 npm ci
 
-npm run storybook       # Local Koma Layout Studio & component playground
-npm run format:check    # Prettier formatting check
-npm run lint            # ESLint 10 (--max-warnings 0)
-npm test                # Vitest Tier 1 geometry contracts & component tests
-npm run build           # TypeScript + Vite library build (ESM, CJS, d.ts, ./core, style.css)
-npm run typecheck:next  # TypeScript 7 compatibility check
-npm run build-storybook # Static Storybook build (includes public/llms.txt)
-npm run qa:visual       # Real-browser SVG, RTL, mobile stack, breakout & Webtoon QA + 2x contact sheets
+npm run storybook         # Local Koma Layout Studio & component playground
+npm run format:check      # Prettier formatting check
+npm run lint              # ESLint 10 (--max-warnings 0)
+npm test                  # Vitest Tier 1 geometry contracts, components & deterministic SSR tests
+npm run build             # TypeScript + Vite library build (ESM, CJS, d.ts, ./core, @layer style.css)
+npm run generate:registry # Generate shadcn registry JSONs under public/r/
+npm run verify:pkg        # Verify exports, @layer CSS, zero coupling & strict tsc on every registry item
+npm run typecheck:next    # TypeScript 7 compatibility check
+npm run build-storybook   # Static Storybook build (includes llms.txt & /r/*)
+npm run qa:visual         # Real-browser SVG, half-clip, spread, MangaReader & Webtoon QA + 2x contact sheets
 ```
 
 ## License

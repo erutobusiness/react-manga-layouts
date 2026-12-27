@@ -19,5 +19,7 @@ All notable changes to `react-manga-layouts` are documented in this file.
   - `Showcase/WithMangaEffects` Storybook demos combining `react-manga-layouts` unified spreads and Webtoons with live `SpeechBubble`, `ConcentrationLines`, `BetaFlash`, `LinearSpeedLines`, `ScreenTone`, `Onomatopoeia`, `Manpu`, `ScreenShake`, and `FlashFade` while keeping both packages zero-dependency at runtime.
 - **Hit-Webtoon Vertical-Scroll System**:
   - `WebtoonStrip`, `WebtoonBeat` (S-curve `left`/`right` alignment, width presets, `overlap`, angle-synced diagonal cuts, `breakout` slot, proportional spacing, inter-panel gradient transitions), `WebtoonLayer`, `WebtoonBridge`, `WebtoonStickyScene`, and `WebtoonDialogueRail`.
-- **Interactive Studio, AI Docs & 3-Tier Visual QA**:
-  - Storybook 10 `Showcase/KomaStudio` builder, authentic monochrome manga & full-color Webtoon vector showcase stories, `public/llms.txt` / `public/llms-full.txt`, and 3-tier automated Visual QA with 2× close-up contact sheets.
+- **Interactive Studio, Ecosystem & 3-Tier Visual QA**:
+  - Tailwind CSS v4 `@layer manga-layouts` stylesheet wrapping, React 19 `ref` passthrough, and deterministic `renderToString` SSR test suite (`src/test/ssr.test.tsx`).
+  - Auto-generated `shadcn` registry (`public/r/*.json`, 7 items) with isolated strict `tsc --noEmit` verification (`npm run verify:pkg`).
+  - Storybook 10 `Showcase/KomaStudio` builder, authentic monochrome manga & full-color Webtoon vector showcase stories, bilingual `README.md` / `README.ja.md`, `demo.png`, `public/llms.txt` / `public/llms-full.txt`, and 3-tier automated Visual QA with 2× close-up contact sheets.

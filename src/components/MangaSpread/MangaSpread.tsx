@@ -5,7 +5,7 @@ import {
     SpreadPageSideContext,
     type ResponsivePageMode,
 } from '../../context/MangaLayoutContext';
-import { sanitizeNonNegative, sanitizePositive } from '../../utils/validation';
+import { mergeRefs, sanitizeNonNegative, sanitizePositive } from '../../utils/validation';
 import styles from './MangaSpread.module.css';
 
 export type SpreadResponsiveMode = 'spread' | 'single' | 'stack' | 'auto';
@@ -46,6 +46,8 @@ export interface MangaSpreadProps {
     ariaLabel?: string;
     className?: string;
     style?: React.CSSProperties;
+    /** Optional React 19 ref forwarded to the spread root container. */
+    ref?: React.Ref<HTMLDivElement>;
 }
 
 export const MangaSpread: React.FC<MangaSpreadProps> = ({
@@ -62,6 +64,7 @@ export const MangaSpread: React.FC<MangaSpreadProps> = ({
     ariaLabel = 'Manga double-page spread',
     className = '',
     style,
+    ref,
 }) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
@@ -127,10 +130,12 @@ export const MangaSpread: React.FC<MangaSpreadProps> = ({
         ? [{ element: pages[clampedPageIndex], originalIndex: clampedPageIndex }]
         : pages.map((element, originalIndex) => ({ element, originalIndex }));
 
+    const mergedSpreadRef = useMemo(() => mergeRefs(containerRef, ref), [ref]);
+
     return (
         <SpreadContext.Provider value={spreadContextValue}>
             <div
-                ref={containerRef}
+                ref={mergedSpreadRef}
                 role="region"
                 aria-label={ariaLabel}
                 data-manga-spread="true"

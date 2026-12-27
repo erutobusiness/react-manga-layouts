@@ -21,6 +21,8 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npm run generate:registry
+      - run: npm run verify:pkg
       - run: npm run typecheck:next
       - run: npm run build-storybook
       - run: npm run qa:visual
