@@ -1,0 +1,19 @@
+{
+  "geometry": {
+    "maxNormalGutterErrorPx": 0.5,
+    "equalSplitTolerancePx": 0.05,
+    "minPanelAreaPx2": 40,
+    "bleedEdgeTolerancePx": 0.5
+  },
+  "browser": {
+    "maxConsoleErrors": 0,
+    "maxPageErrors": 0,
+    "maxFailedRequests": 0,
+    "svgViewBoxPaddingPx": 2,
+    "mobileViewportWidth": 375,
+    "mobileViewportHeight": 812,
+    "desktopViewportWidth": 1280,
+    "desktopViewportHeight": 900,
+    "minBreakoutProtrusionPx": 4
+  }
+}

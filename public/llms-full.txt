@@ -1,0 +1,153 @@
+# react-manga-layouts — Full Reference for LLMs
+
+`react-manga-layouts` is a zero-dependency TypeScript/React layout engine (React 17 / 18 / 19 peer dependency only, SSR-safe, `"use client"` UI entry, React-free `react-manga-layouts/core` entry) for Japanese manga page composition and vertical-scroll Webtoons.
+
+## 1. Installation & Styling
+
+```bash
+npm install react-manga-layouts
+```
+
+```tsx
+import 'react-manga-layouts/style.css';
+```
+
+CSS Custom Properties exposed on `<MangaPage>` and `<WebtoonStrip>`:
+- `--manga-paper`: Current page/strip background color (automatically switches for `paperTheme="dark"`).
+- `--manga-ink`: Current default border/ink color.
+- `--manga-border-width`: Base border thickness.
+- `--manga-page-width` / `--manga-page-height`: Reference isotropic page coordinate space.
+
+Layer `data-manga-layer` attributes on `<MangaPage>`:
+1. `paper` (`z-index: 0`): Page background / dark flashback backdrop.
+2. `art` (`z-index: 1`): Panel content cells clipped by local polygon `clip-path`, rendered in strict DOM reading order (`1..N`).
+3. `border` (`z-index: 2`): Synchronized SVG ink borders with open bleed edges.
+4. `breakout` (`z-index: 3`): Portal host for `<KomaBreakout layer="breakout">`.
+5. `overlay` (`z-index: 4`): Portal host for `<KomaBreakout layer="dialogue">` and `<KomaInset>`.
+
+---
+
+## 2. Page & Panel APIs
+
+### `<MangaPage>`
+Props:
+- `format?: 'b5' | 'a4' | 'a5' | 'tankobon' | 'shiroku' | 'yonkoma' | 'square' | 'wide'` (default `'b5'`)
+- `aspectRatio?: number | string` (overrides `format`, e.g. `'182 / 257'`)
+- `readingDirection?: 'rtl' | 'ltr'` (default `'rtl'`)
+- `rowGutter?: number` (default `18`)
+- `columnGutter?: number` (default `8`)
+- `margin?: number | { top?, right?, bottom?, left?, gutter?, outer? }` (default `20`)
+- `borderWidth?: number` (default `3`)
+- `borderColor?: string` (default `'#111111'`, or `'#f8fafc'` when `paperTheme="dark"`)
+- `paperTheme?: 'white' | 'dark' | 'cream' | 'transparent'` (default `'white'`)
+- `responsive?: 'page' | 'stack' | 'auto'` (default `'page'`)
+- `stackBreakpoint?: number` (default `480`)
+- `layout?: LayoutNode` + `panels?: Record<string, ReactNode>` (data-driven mode)
+- `showReadingOrderBadges?: boolean` (default `false`)
+
+### `<KomaTier>` & `<KomaSplit>`
+- `<KomaTier ratio={1.2} columns={[1.2, 1]} dividerAngles={[10]} slant={-4} gutter={8}>`:
+  - `slant` tilts the horizontal boundary below this tier.
+  - `dividerAngles` tilts vertical dividers between sibling columns inside the tier.
+- `<KomaSplit direction="vertical" | "horizontal" ratio={1} ratios={[1, 1.2]} angles={[-5]} gutter={10}>`:
+  - Arbitrary recursive BSP nesting (e.g., tall right panel beside vertically stacked left panels).
+
+### `<KomaFrame>`
+- `id?: string`, `ratio?: number`
+- `bleed?: boolean | LogicalBleedEdge | LogicalBleedEdge[]`
+  - Logical edges: `'top' | 'bottom' | 'start' | 'end' | 'left' | 'right' | 'gutter' | 'outer' | 'all'`
+  - `'start'` maps to right in `rtl` and left in `ltr`; `'gutter'` maps to the binding spine side inside `<MangaSpread>`.
+- `borderStyle?: 'solid' | 'none' | 'double' | 'dashed' | 'rounded' | 'rough'` (default `'solid'`)
+- `borderWidth?: number`, `borderColor?: string`, `borderRadius?: number`, `background?: string`, `label?: string`
+
+### `<KomaBreakout>`
+Portals content out of its parent `<KomaFrame>` clip-path while remaining anchored to the panel bounds.
+- `layer?: 'breakout' | 'dialogue'` (default `'breakout'`)
+- `anchor?: 'center' | 'top' | 'bottom' | 'left' | 'right' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'`
+- `offset?: { x?: number | string; y?: number | string }`
+- `whiteBacking?: boolean` (default `false`; draws an opaque paper-colored outline behind the breakout so underlying ink borders do not slice through characters)
+- `backingColor?: string`, `backingSize?: number` (default `4`)
+
+### `<KomaInset>`
+Floating inset panel (重ねコマ) rendered in the topmost overlay layer with a crisp paper halo:
+- `x: number`, `y: number`, `width: number`, `height: number` (page percentages `0..100`)
+- `angle?: number`, `gutterFrame?: number` (default `6`), `gutterColor?: string`
+- `borderStyle?: 'solid' | 'double' | 'dashed' | 'rounded' | 'none'`, `borderWidth?: number`, `borderColor?: string`, `background?: string`, `shadow?: boolean`
+
+---
+
+## 3. Spreads, Guided View & Presets
+
+### `<MangaSpread>`
+- `readingDirection?: 'rtl' | 'ltr'` (default `'rtl'`; child 1 renders on the right, child 2 on the left while DOM stays 1 -> 2)
+- `responsive?: 'spread' | 'single' | 'stack' | 'auto'` (default `'auto'`)
+- `spreadBreakpoint?: number` (default `760`), `stackBreakpoint?: number` (default `480`)
+- `singlePageBehavior?: 'scroll' | 'paged'` (default `'scroll'`)
+- `spineShadow?: boolean` (default `true`), `spineGap?: number` (default `0`)
+- `spreadOverlay?: ReactNode` (spans across the center spine)
+
+### `<GuidedReader>` & `useKomaReader`
+- Smoothly zooms and pans panel-by-panel in reading order.
+- Keyboard controls: RTL `ArrowLeft` next / `ArrowRight` prev (inverted in LTR), `Space`/`Enter` next, `Escape` full-page overview.
+- Props: extends `<MangaPage>` plus `initialIndex`, `maxZoom`, `fillRatio`, `loop`, `showControls`, `clickToAdvance`, `dimInactive`, `onPanelChange`.
+
+### `<MangaTemplate>` & `MANGA_PRESETS`
+Built-in preset keys:
+- `yonkoma` (`ki`, `sho`, `ten`, `ketsu`)
+- `classicThreeTier` (`p1`..`p5`)
+- `actionDiagonal` (`p1`..`p5`)
+- `dramaticClimax` (`p1`..`p4`)
+- `nestedIrregular` (`p1`..`p5`)
+- `flashbackNoir` (`p1`..`p4`)
+- `shojoOpen` (`p1`..`p4`)
+
+---
+
+## 4. Vertical-Scroll Webtoon APIs
+
+### `<WebtoonStrip>`
+- `maxWidth?: number | string` (default `720`)
+- `theme?: 'light' | 'dark' | 'noir'` (default `'light'`)
+- `background?: string`
+- `progressBar?: boolean` (native CSS `animation-timeline: scroll()`)
+- `progressColor?: string` (default `'#ef4444'`)
+- `optimizeOffscreen?: boolean` (default `true`; enables `content-visibility: auto`)
+
+### `<WebtoonBeat>`
+- `spacing?: 'none' | 'tight' | 'normal' | 'pause' | 'scene' | 'cliffhanger' | number` (default `'normal'`; scales proportionally with container width via `cqi`)
+- `frame?: 'framed' | 'bleed' | 'inset' | 'slanted-top' | 'slanted-bottom' | 'slanted-both'`
+- `reveal?: 'none' | 'fade' | 'fade-up' | 'zoom-in' | 'clip-wipe' | 'slide-left' | 'slide-right'` (native CSS `animation-timeline: view()`, auto-disabled under `prefers-reduced-motion: reduce`)
+- `transition?: { from: string; to: string; height?: number }` (inter-panel mood gradient band)
+
+### `<WebtoonLayer>` & `<WebtoonBridge>`
+- `<WebtoonLayer depth="bg | mid | art | foreground | dialogue" parallax={-1..1}>`
+- `<WebtoonBridge align="start | center | end" overlapTop={0} overlapBottom={0} writingMode="horizontal | vertical">`
+
+---
+
+## 5. Combining with `react-manga-effects`
+
+```tsx
+import 'react-manga-layouts/style.css';
+import 'react-manga-effects/style.css';
+import { MangaPage, KomaTier, KomaFrame, KomaBreakout } from 'react-manga-layouts';
+import { ConcentrationLines, SpeechBubble, Onomatopoeia } from 'react-manga-effects';
+
+export function CombinedHero() {
+    return (
+        <MangaPage format="b5" readingDirection="rtl">
+            <KomaTier ratio={1.2} slant={-4}>
+                <KomaFrame id="hero" bleed={['top', 'start', 'end']}>
+                    <ConcentrationLines preset="intense" style={{ position: 'absolute', inset: 0 }} />
+                    <KomaBreakout layer="dialogue" anchor="top-right" offset={{ x: -12, y: 12 }}>
+                        <SpeechBubble variant="shout">いくぞ!!</SpeechBubble>
+                    </KomaBreakout>
+                    <KomaBreakout layer="breakout" anchor="bottom-left" offset={{ x: 16, y: 18 }} whiteBacking>
+                        <Onomatopoeia text="ドン!!" variant="impact" fontSize="3rem" />
+                    </KomaBreakout>
+                </KomaFrame>
+            </KomaTier>
+        </MangaPage>
+    );
+}
+```

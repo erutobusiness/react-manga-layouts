@@ -1,0 +1,261 @@
+.strip {
+    position: relative;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+    container-type: inline-size;
+    isolation: isolate;
+}
+
+.stripFlow {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.optimizeOffscreen .beatWrapper {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
+}
+
+.progressTrack {
+    position: sticky;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    z-index: 30;
+    background: rgba(148, 163, 184, 0.28);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.progressFill {
+    width: 100%;
+    height: 100%;
+    background: var(--webtoon-progress-color, #ef4444);
+    transform-origin: 0% 50%;
+    transform: scaleX(0);
+}
+
+.beatWrapper {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.beatWrapper:first-child {
+    margin-top: 0 !important;
+}
+
+.transitionBand {
+    width: 100%;
+    display: block;
+}
+
+.beatFrameOuter {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.frameBleed {
+    padding: 0;
+}
+
+.frameFramed {
+    padding: 0 20px;
+}
+
+.frameInset {
+    padding: 0 56px;
+}
+
+.frameSlanted {
+    padding: 0 12px;
+}
+
+.beatPanel {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.layer {
+    position: relative;
+    box-sizing: border-box;
+}
+
+.layerFill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.bridge {
+    position: relative;
+    z-index: 12;
+    display: flex;
+    padding: 12px 24px;
+    box-sizing: border-box;
+}
+
+.bridgeHorizontal {
+    max-width: 100%;
+}
+
+.bridgeVertical {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    letter-spacing: 0.12em;
+    line-height: 1.75;
+}
+
+/* Native CSS Scroll-Driven Animations (Baseline 2026) */
+@keyframes webtoon-scroll-progress {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes webtoon-fade {
+    from {
+        opacity: 0.12;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes webtoon-fade-up {
+    from {
+        opacity: 0.1;
+        transform: translateY(42px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes webtoon-zoom-in {
+    from {
+        opacity: 0.88;
+        transform: scale(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes webtoon-clip-wipe {
+    from {
+        clip-path: inset(0% 0% 100% 0%);
+    }
+    to {
+        clip-path: inset(0% 0% 0% 0%);
+    }
+}
+
+@keyframes webtoon-slide-left {
+    from {
+        opacity: 0.15;
+        transform: translateX(48px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes webtoon-slide-right {
+    from {
+        opacity: 0.15;
+        transform: translateX(-48px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes webtoon-parallax {
+    from {
+        transform: translateY(calc(var(--webtoon-parallax-shift, 0px) * -1));
+    }
+    to {
+        transform: translateY(var(--webtoon-parallax-shift, 0px));
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    .progressFill {
+        animation: webtoon-scroll-progress linear both;
+        animation-timeline: scroll(nearest block);
+    }
+}
+
+@supports (animation-timeline: view()) {
+    .revealFade {
+        animation: webtoon-fade linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 32%;
+    }
+
+    .revealFadeUp {
+        animation: webtoon-fade-up linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 34%;
+    }
+
+    .revealZoomIn {
+        animation: webtoon-zoom-in linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 36%;
+    }
+
+    .revealClipWipe {
+        animation: webtoon-clip-wipe linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 38%;
+    }
+
+    .revealSlideLeft {
+        animation: webtoon-slide-left linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 34%;
+    }
+
+    .revealSlideRight {
+        animation: webtoon-slide-right linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 34%;
+    }
+
+    .layerParallax {
+        animation: webtoon-parallax linear both;
+        animation-timeline: view();
+        animation-range: entry 0% exit 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .revealFade,
+    .revealFadeUp,
+    .revealZoomIn,
+    .revealClipWipe,
+    .revealSlideLeft,
+    .revealSlideRight,
+    .layerParallax {
+        animation: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+    }
+}

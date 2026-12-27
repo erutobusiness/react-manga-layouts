@@ -1,0 +1,32 @@
+# Source files
+src/
+.storybook/
+dist/test
+docs/
+scripts/
+visual-qa/
+
+# Config files
+*.config.ts
+*.config.js
+tsconfig*.json
+.eslintrc*
+.prettierrc*
+
+# Development
+node_modules/
+.git/
+.github/
+
+# Test files
+**/*.test.*
+**/*.spec.*
+**/*.stories.*
+coverage/
+qa-artifacts/
+storybook-static/
+
+# Misc
+.DS_Store
+*.log
+.env*

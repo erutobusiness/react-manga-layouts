@@ -1,0 +1,57 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Showcase/Introduction" />
+
+# react-manga-layouts
+
+Zero-dependency React layout engine for **Japanese manga panel grids, slanted uniform gutters, full-bleed double-page spreads, 5-layer breakouts, guided reading, and vertical-scroll Webtoons**.
+
+## Division of Responsibility with `react-manga-effects`
+
+- **`react-manga-layouts`** (this package): panel geometry, gutters, reading order (`rtl` / `ltr`), full-bleed trim extensions, double-page spreads, breakout/inset layers, Guided View, and Webtoon vertical scroll pacing.
+- **`react-manga-effects`**: visual effects (speech bubbles, concentration/speed lines, manpu emotion marks, onomatopoeia, screen tones, and scene transitions).
+
+Both packages have zero runtime dependencies on each other and combine cleanly through standard JSX composition, `data-manga-layer` attributes, and `--manga-*` CSS custom properties.
+
+## Quick Example
+
+```tsx
+import 'react-manga-layouts/style.css';
+import {
+    MangaPage,
+    KomaTier,
+    KomaFrame,
+    KomaBreakout,
+    KomaInset,
+} from 'react-manga-layouts';
+
+export function ActionPage() {
+    return (
+        <MangaPage format="b5" readingDirection="rtl" rowGutter={18} columnGutter={8}>
+            <KomaTier ratio={1.2} slant={-4}>
+                <KomaFrame id="p1" bleed={['top', 'start', 'end']}>
+                    <img src="/hero-bg.png" alt="Opening" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <KomaBreakout anchor="bottom-left" offset={{ x: 20, y: 20 }} whiteBacking>
+                        <img src="/hero-cutout.png" alt="Character breaking frame" />
+                    </KomaBreakout>
+                </KomaFrame>
+            </KomaTier>
+            <KomaTier ratio={1} columns={[1.2, 1]} dividerAngles={[10]}>
+                <KomaFrame id="p2">Right Panel (1st in tier)</KomaFrame>
+                <KomaFrame id="p3">Left Panel (2nd in tier)</KomaFrame>
+            </KomaTier>
+            <KomaInset x={36} y={42} width={28} height={20} angle={-3}>
+                Floating inset reaction panel
+            </KomaInset>
+        </MangaPage>
+    );
+}
+```
+
+## Explore Storybook
+
+- **Showcase / KomaStudio**: Live visual builder for testing presets, paper formats, asymmetrical gutters, diagonal angles, dark flashback themes, and mobile stacking with copyable JSX.
+- **Page & Spread**: `MangaPage` (5-layer stack, 6 border styles, RTL/LTR, mobile stack) and `MangaSpread` (double-page spread with spine shadow and spread-spanning overlay).
+- **Reading Modes**: `GuidedReader` for panel-by-panel zoom and keyboard navigation.
+- **Templates**: All 7 commercial presets via `MangaTemplate`.
+- **Webtoon**: `WebtoonStrip`, `WebtoonBeat`, `WebtoonLayer`, and `WebtoonBridge` for vertical scroll storytelling.
