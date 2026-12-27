@@ -5,9 +5,14 @@ export interface PaperFormatSpec {
     name: string;
     /** Width divided by height */
     aspectRatio: number;
+    defaultReferenceWidth: number;
     defaultMargin: number;
+    /** Optional asymmetric commercial inner-frame margins (top/bottom vs sides) */
+    defaultMarginX?: number;
+    defaultMarginY?: number;
     defaultRowGutter: number;
     defaultColumnGutter: number;
+    isUnifiedSpread?: boolean;
 }
 
 export const PAPER_FORMATS: Record<PaperFormat, PaperFormatSpec> = {
@@ -15,7 +20,21 @@ export const PAPER_FORMATS: Record<PaperFormat, PaperFormatSpec> = {
     b5: {
         name: 'B5 Magazine',
         aspectRatio: 182 / 257,
-        defaultMargin: 20,
+        defaultReferenceWidth: 600,
+        defaultMargin: 22,
+        defaultMarginX: 28,
+        defaultMarginY: 22,
+        defaultRowGutter: 18,
+        defaultColumnGutter: 8,
+    },
+    /** Commercial magazine manuscript trim ratio (220 × 310 mm trim, 180 × 270 mm inner frame) */
+    'b4-commercial': {
+        name: 'Commercial B4 Trim',
+        aspectRatio: 220 / 310,
+        defaultReferenceWidth: 600,
+        defaultMargin: 24,
+        defaultMarginX: 54,
+        defaultMarginY: 54,
         defaultRowGutter: 18,
         defaultColumnGutter: 8,
     },
@@ -23,7 +42,8 @@ export const PAPER_FORMATS: Record<PaperFormat, PaperFormatSpec> = {
     a4: {
         name: 'A4',
         aspectRatio: 210 / 297,
-        defaultMargin: 20,
+        defaultReferenceWidth: 600,
+        defaultMargin: 22,
         defaultRowGutter: 18,
         defaultColumnGutter: 8,
     },
@@ -31,7 +51,8 @@ export const PAPER_FORMATS: Record<PaperFormat, PaperFormatSpec> = {
     a5: {
         name: 'A5',
         aspectRatio: 148 / 210,
-        defaultMargin: 18,
+        defaultReferenceWidth: 600,
+        defaultMargin: 20,
         defaultRowGutter: 16,
         defaultColumnGutter: 8,
     },
@@ -39,7 +60,10 @@ export const PAPER_FORMATS: Record<PaperFormat, PaperFormatSpec> = {
     tankobon: {
         name: 'Tankobon (Shinsho)',
         aspectRatio: 112 / 174,
-        defaultMargin: 18,
+        defaultReferenceWidth: 600,
+        defaultMargin: 20,
+        defaultMarginX: 26,
+        defaultMarginY: 22,
         defaultRowGutter: 16,
         defaultColumnGutter: 7,
     },
@@ -47,7 +71,8 @@ export const PAPER_FORMATS: Record<PaperFormat, PaperFormatSpec> = {
     shiroku: {
         name: 'B6 / Seinen',
         aspectRatio: 128 / 182,
-        defaultMargin: 18,
+        defaultReferenceWidth: 600,
+        defaultMargin: 20,
         defaultRowGutter: 16,
         defaultColumnGutter: 8,
     },
@@ -55,7 +80,8 @@ export const PAPER_FORMATS: Record<PaperFormat, PaperFormatSpec> = {
     yonkoma: {
         name: 'Yonkoma Strip',
         aspectRatio: 0.42,
-        defaultMargin: 22,
+        defaultReferenceWidth: 600,
+        defaultMargin: 24,
         defaultRowGutter: 18,
         defaultColumnGutter: 10,
     },
@@ -63,7 +89,8 @@ export const PAPER_FORMATS: Record<PaperFormat, PaperFormatSpec> = {
     square: {
         name: 'Square (1:1)',
         aspectRatio: 1,
-        defaultMargin: 16,
+        defaultReferenceWidth: 600,
+        defaultMargin: 18,
         defaultRowGutter: 14,
         defaultColumnGutter: 8,
     },
@@ -71,9 +98,34 @@ export const PAPER_FORMATS: Record<PaperFormat, PaperFormatSpec> = {
     wide: {
         name: 'Widescreen (16:10)',
         aspectRatio: 16 / 10,
-        defaultMargin: 16,
+        defaultReferenceWidth: 800,
+        defaultMargin: 18,
         defaultRowGutter: 14,
         defaultColumnGutter: 10,
+    },
+    /** Unified B5 double-page spread (364 × 257 mm) for continuous spine-crossing cuts */
+    'spread-b5': {
+        name: 'Unified B5 Spread (2P)',
+        aspectRatio: 364 / 257,
+        defaultReferenceWidth: 1200,
+        defaultMargin: 24,
+        defaultMarginX: 30,
+        defaultMarginY: 24,
+        defaultRowGutter: 20,
+        defaultColumnGutter: 10,
+        isUnifiedSpread: true,
+    },
+    /** Unified Tankobon double-page spread (224 × 174 mm) */
+    'spread-tankobon': {
+        name: 'Unified Tankobon Spread (2P)',
+        aspectRatio: 224 / 174,
+        defaultReferenceWidth: 1200,
+        defaultMargin: 22,
+        defaultMarginX: 28,
+        defaultMarginY: 24,
+        defaultRowGutter: 18,
+        defaultColumnGutter: 9,
+        isUnifiedSpread: true,
     },
 };
 
@@ -116,22 +168,22 @@ export interface ResolvedMargin {
 
 export function resolvePageMargin(
     margin: PageMargin | undefined,
-    fallback: number,
+    fallbackX: number,
+    fallbackY: number,
     pageSide: PageSide,
     readingDirection: ReadingDirection,
 ): ResolvedMargin {
     if (margin === undefined) {
-        return { top: fallback, right: fallback, bottom: fallback, left: fallback };
+        return { top: fallbackY, right: fallbackX, bottom: fallbackY, left: fallbackX };
     }
     if (typeof margin === 'number') {
-        const safe = sanitizeNonNegative(margin, fallback);
+        const safe = sanitizeNonNegative(margin, fallbackX);
         return { top: safe, right: safe, bottom: safe, left: safe };
     }
 
-    const baseTop = sanitizeNonNegative(margin.top, fallback);
-    const baseBottom = sanitizeNonNegative(margin.bottom, fallback);
+    const baseTop = sanitizeNonNegative(margin.top, fallbackY);
+    const baseBottom = sanitizeNonNegative(margin.bottom, fallbackY);
 
-    // Resolve gutter / outer semantics according to spread side
     let gutterSide: 'left' | 'right' = readingDirection === 'rtl' ? 'left' : 'right';
     let outerSide: 'left' | 'right' = readingDirection === 'rtl' ? 'right' : 'left';
     if (pageSide === 'right') {
@@ -144,18 +196,20 @@ export function resolvePageMargin(
 
     const leftDefault =
         gutterSide === 'left'
-            ? sanitizeNonNegative(margin.gutter, fallback)
-            : sanitizeNonNegative(margin.outer, fallback);
+            ? sanitizeNonNegative(margin.gutter, fallbackX)
+            : sanitizeNonNegative(margin.outer, fallbackX);
     const rightDefault =
         outerSide === 'right'
-            ? sanitizeNonNegative(margin.outer, fallback)
-            : sanitizeNonNegative(margin.gutter, fallback);
+            ? sanitizeNonNegative(margin.outer, fallbackX)
+            : sanitizeNonNegative(margin.gutter, fallbackX);
 
     return {
         top: baseTop,
         bottom: baseBottom,
-        left: margin.left !== undefined ? sanitizeNonNegative(margin.left, fallback) : leftDefault,
+        left: margin.left !== undefined ? sanitizeNonNegative(margin.left, fallbackX) : leftDefault,
         right:
-            margin.right !== undefined ? sanitizeNonNegative(margin.right, fallback) : rightDefault,
+            margin.right !== undefined
+                ? sanitizeNonNegative(margin.right, fallbackX)
+                : rightDefault,
     };
 }

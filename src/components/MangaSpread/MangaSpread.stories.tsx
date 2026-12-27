@@ -1,5 +1,24 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { KomaFrame, KomaTier, MangaPage, MangaSpread } from '../../index';
+import {
+    KomaBreakout,
+    KomaCutIn,
+    KomaFrame,
+    KomaInset,
+    KomaSplit,
+    KomaTier,
+    MangaPage,
+    MangaSpread,
+} from '../../index';
+import {
+    ClimaxImpactSpreadArt,
+    FierceEyesCutInArt,
+    KatanaFlashArt,
+    MangaSfx,
+    RainFlashbackArt,
+    SamuraiBreakoutFigure,
+    ShonenRooftopArt,
+    VerticalBalloon,
+} from '../../stories/artwork/MangaArtwork';
 
 const meta = {
     title: 'Page & Spread/MangaSpread',
@@ -9,7 +28,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'Double-page Japanese manga spread (`rtl` right-page-first or `ltr`), featuring center spine shadow, automatic gutter-edge bleed resolution, full-spread overlays, and responsive fallback to single page or stacked panels.',
+                    'Double-page Japanese manga spreads supporting both two-page `<MangaSpread>` composition and unified continuous spine-crossing canvases (`format="spread-b5"`).',
             },
         },
     },
@@ -19,24 +38,109 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const cell = (bg: string, label: string, sub?: string) => (
-    <div
-        style={{
-            width: '100%',
-            height: '100%',
-            background: bg,
-            padding: 16,
-            boxSizing: 'border-box',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            fontWeight: 800,
-        }}
-    >
-        <div style={{ fontSize: '0.9rem' }}>{label}</div>
-        {sub && <div style={{ fontSize: '0.75rem', opacity: 0.78 }}>{sub}</div>}
-    </div>
-);
+/**
+ * True Shonen Jump-style unified 2-page spread: one continuous diagonal divider cuts
+ * across the binding spine while spine shading and manuscript safety guides stay synchronized.
+ */
+export const UnifiedBattleSpread: Story = {
+    args: {
+        children: null,
+    },
+    render: () => (
+        <div
+            style={{
+                maxWidth: 1080,
+                margin: '0 auto',
+                boxShadow: '0 18px 44px rgba(15,23,42,0.22)',
+            }}
+        >
+            <MangaPage
+                format="spread-b5"
+                readingDirection="rtl"
+                rowGutter={18}
+                columnGutter={10}
+                margin={20}
+                borderWidth={3.5}
+                spineShadow
+                showReadingOrderBadges
+            >
+                <KomaSplit direction="horizontal" ratios={[0.56, 1.44]} angles={[9]}>
+                    {/* Right column: 3 rapid setup beats */}
+                    <KomaSplit direction="vertical" ratios={[0.95, 1.12, 0.92]} angles={[-5, 4]}>
+                        <KomaFrame id="s1" bleed={['top', 'start']} borderStyle="pen">
+                            <ShonenRooftopArt />
+                            <KomaBreakout
+                                layer="dialogue"
+                                anchor="top-right"
+                                offset={{ x: -30, y: 14 }}
+                            >
+                                <VerticalBalloon text="見切ったぞ" />
+                            </KomaBreakout>
+                        </KomaFrame>
+                        <KomaFrame id="s2" borderStyle="shattered">
+                            <KatanaFlashArt dark />
+                            <KomaBreakout layer="dialogue" anchor="center">
+                                <MangaSfx
+                                    text="ガキン!!"
+                                    color="#ffffff"
+                                    outline="#090c14"
+                                    size="1.8rem"
+                                />
+                            </KomaBreakout>
+                        </KomaFrame>
+                        <KomaFrame id="s3" bleed={['bottom', 'start']} borderStyle="pen">
+                            <RainFlashbackArt />
+                        </KomaFrame>
+                    </KomaSplit>
+
+                    {/* Massive spine-crossing left+center climax */}
+                    <KomaSplit direction="vertical" ratios={[1.55, 0.65]} angles={[-4]}>
+                        <KomaFrame id="hero-spread" bleed={['top', 'end']} borderStyle="pen">
+                            <ClimaxImpactSpreadArt />
+                            <KomaBreakout
+                                layer="breakout"
+                                anchor="center"
+                                escapeEdges={['top', 'bottom', 'left', 'right']}
+                                offset={{ x: 24, y: 12 }}
+                                whiteBacking
+                                backingSize={7}
+                            >
+                                <SamuraiBreakoutFigure width={220} height={280} />
+                            </KomaBreakout>
+                            <KomaBreakout
+                                layer="dialogue"
+                                anchor="top-left"
+                                offset={{ x: 34, y: 26 }}
+                            >
+                                <MangaSfx text="ズバァッ!!" size="3.1rem" rotate={-11} />
+                            </KomaBreakout>
+                            <KomaBreakout
+                                layer="dialogue"
+                                anchor="top-right"
+                                offset={{ x: -58, y: 24 }}
+                            >
+                                <VerticalBalloon text="一閃!!" variant="shout" />
+                            </KomaBreakout>
+                        </KomaFrame>
+
+                        <KomaSplit direction="horizontal" ratios={[1.1, 0.9]} angles={[10]}>
+                            <KomaFrame id="after1" bleed={['bottom']} borderStyle="pen">
+                                <KatanaFlashArt />
+                            </KomaFrame>
+                            <KomaFrame id="after2" bleed={['bottom', 'end']} borderStyle="pen">
+                                <ShonenRooftopArt />
+                            </KomaFrame>
+                        </KomaSplit>
+                    </KomaSplit>
+                </KomaSplit>
+
+                <KomaCutIn y={67} height={11} angle={-4} haloWidth={7} borderWidth={3.5}>
+                    <FierceEyesCutInArt />
+                </KomaCutIn>
+            </MangaPage>
+        </div>
+    ),
+};
 
 export const ClimaxDoubleSpread: Story = {
     args: {
@@ -46,7 +150,13 @@ export const ClimaxDoubleSpread: Story = {
         children: null,
     },
     render: (args) => (
-        <div style={{ maxWidth: 960, margin: '0 auto' }}>
+        <div
+            style={{
+                maxWidth: 1020,
+                margin: '0 auto',
+                boxShadow: '0 16px 40px rgba(15,23,42,0.2)',
+            }}
+        >
             <MangaSpread
                 {...args}
                 spreadOverlay={
@@ -55,41 +165,38 @@ export const ClimaxDoubleSpread: Story = {
                             position: 'absolute',
                             top: '44%',
                             left: '50%',
-                            transform: 'translate(-50%, -50%) rotate(-5deg)',
-                            background: '#111111',
-                            color: '#fef08a',
-                            padding: '10px 26px',
-                            fontWeight: 900,
-                            fontSize: '1.3rem',
-                            letterSpacing: '0.1em',
-                            border: '4px solid #ffffff',
-                            boxShadow: '0 6px 20px rgba(0,0,0,0.35)',
+                            transform: 'translate(-50%, -50%)',
                         }}
                     >
-                        見開きノド跨ぎブチ抜き!!
+                        <MangaSfx text="ドォォン!!" size="3.2rem" rotate={-7} />
                     </div>
                 }
             >
                 {/* Page 1: Right page in RTL */}
                 <MangaPage format="b5" showReadingOrderBadges>
-                    <KomaTier ratio={1.1} slant={-4}>
-                        <KomaFrame id="r1" bleed={['top', 'outer', 'gutter']}>
-                            {cell(
-                                'linear-gradient(135deg, #fef3c7, #fbbf24)',
-                                '右ページ 1コマ目',
-                                'ノド側(左端)まで自動裁ち落とし',
-                            )}
+                    <KomaTier ratio={1.08} slant={-4}>
+                        <KomaFrame id="r1" bleed={['top', 'outer', 'gutter']} borderStyle="pen">
+                            <ShonenRooftopArt />
+                            <KomaBreakout
+                                layer="dialogue"
+                                anchor="top-right"
+                                offset={{ x: -30, y: 16 }}
+                            >
+                                <VerticalBalloon text="ここからが本番だ" />
+                            </KomaBreakout>
                         </KomaFrame>
                     </KomaTier>
                     <KomaTier ratio={1.1} columns={[1.1, 1]} dividerAngles={[9]}>
-                        <KomaFrame id="r2">{cell('#f1f5f9', '右ページ 2コマ目')}</KomaFrame>
-                        <KomaFrame id="r3" bleed={['gutter']}>
-                            {cell('#dbeafe', '右ページ 3コマ目', 'bleed="gutter"')}
+                        <KomaFrame id="r2" borderStyle="pen">
+                            <KatanaFlashArt />
+                        </KomaFrame>
+                        <KomaFrame id="r3" bleed={['gutter']} borderStyle="shattered">
+                            <KatanaFlashArt dark />
                         </KomaFrame>
                     </KomaTier>
                     <KomaTier ratio={0.9}>
-                        <KomaFrame id="r4" bleed={['bottom', 'gutter']}>
-                            {cell('#fee2e2', '右ページ 4コマ目')}
+                        <KomaFrame id="r4" bleed={['bottom', 'gutter']} borderStyle="pen">
+                            <RainFlashbackArt />
                         </KomaFrame>
                     </KomaTier>
                 </MangaPage>
@@ -97,21 +204,29 @@ export const ClimaxDoubleSpread: Story = {
                 {/* Page 2: Left page in RTL */}
                 <MangaPage format="b5" showReadingOrderBadges>
                     <KomaTier ratio={0.75} columns={[1, 1]} dividerAngles={[-8]}>
-                        <KomaFrame id="l1" bleed={['top', 'gutter']}>
-                            {cell('#e0f2fe', '左ページ 1コマ目', 'ノド側(右端)と連続')}
+                        <KomaFrame id="l1" bleed={['top', 'gutter']} borderStyle="pen">
+                            <KatanaFlashArt />
                         </KomaFrame>
-                        <KomaFrame id="l2" bleed={['top', 'outer']}>
-                            {cell('#f3e8ff', '左ページ 2コマ目')}
+                        <KomaFrame id="l2" bleed={['top', 'outer']} borderStyle="pen">
+                            <RainFlashbackArt />
                         </KomaFrame>
                     </KomaTier>
                     <KomaTier ratio={1.6}>
                         <KomaFrame id="l3" bleed={['bottom', 'gutter', 'outer']} borderStyle="none">
-                            {cell(
-                                'linear-gradient(135deg, #0f172a 0%, #312e81 55%, #be123c 100%)',
-                                '',
-                            )}
+                            <ClimaxImpactSpreadArt />
                         </KomaFrame>
                     </KomaTier>
+                    <KomaInset
+                        x={10}
+                        y={70}
+                        width={34}
+                        height={22}
+                        shape="slant"
+                        gutterFrame={6}
+                        borderWidth={3}
+                    >
+                        <FierceEyesCutInArt />
+                    </KomaInset>
                 </MangaPage>
             </MangaSpread>
         </div>
@@ -130,17 +245,27 @@ export const SinglePagePagedMode: Story = {
             <MangaSpread {...args}>
                 <MangaPage format="b5" showReadingOrderBadges>
                     <KomaTier>
-                        <KomaFrame id="sp1">{cell('#fef3c7', '1ページ目（上段）')}</KomaFrame>
+                        <KomaFrame id="sp1" borderStyle="pen">
+                            <ShonenRooftopArt />
+                        </KomaFrame>
                     </KomaTier>
                     <KomaTier columns={[1, 1]}>
-                        <KomaFrame id="sp2">{cell('#e0f2fe', '1ページ目（右下）')}</KomaFrame>
-                        <KomaFrame id="sp3">{cell('#dcfce7', '1ページ目（左下）')}</KomaFrame>
+                        <KomaFrame id="sp2" borderStyle="pen">
+                            <KatanaFlashArt />
+                        </KomaFrame>
+                        <KomaFrame id="sp3" borderStyle="pen">
+                            <RainFlashbackArt />
+                        </KomaFrame>
                     </KomaTier>
                 </MangaPage>
                 <MangaPage format="b5" showReadingOrderBadges>
                     <KomaTier>
-                        <KomaFrame id="sp4" bleed={['top', 'bottom', 'start', 'end']}>
-                            {cell('#fee2e2', '2ページ目（全面大ゴマ）')}
+                        <KomaFrame
+                            id="sp4"
+                            bleed={['top', 'bottom', 'start', 'end']}
+                            borderStyle="none"
+                        >
+                            <ClimaxImpactSpreadArt />
                         </KomaFrame>
                     </KomaTier>
                 </MangaPage>

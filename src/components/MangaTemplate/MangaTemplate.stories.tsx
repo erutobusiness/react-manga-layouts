@@ -1,6 +1,12 @@
 import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { MANGA_PRESETS, MangaTemplate } from '../../index';
+import {
+    ClimaxImpactSpreadArt,
+    KatanaFlashArt,
+    RainFlashbackArt,
+    ShonenRooftopArt,
+} from '../../stories/artwork/MangaArtwork';
 
 const meta = {
     title: 'Templates/MangaTemplate',
@@ -10,7 +16,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'Data-driven manga page rendering powered by `MANGA_PRESETS` (7 Japanese commercial manga archetypes) or any custom JSON `LayoutNode`.',
+                    'Data-driven manga page rendering powered by `MANGA_PRESETS` (8 Japanese commercial manga archetypes including unified double-page battle spread) or any custom JSON `LayoutNode`.',
             },
         },
     },
@@ -20,32 +26,25 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const PALETTE = ['#fef9c3', '#e0f2fe', '#fce7f3', '#dcfce7', '#ede9fe', '#fee2e2'];
+const ART_SEQUENCE = [
+    <ShonenRooftopArt key="roof" />,
+    <KatanaFlashArt key="katana" />,
+    <RainFlashbackArt key="rain" />,
+    <ClimaxImpactSpreadArt key="climax" />,
+    <KatanaFlashArt key="katana-dark" dark />,
+];
 
 function buildDemoSlots(panelIds: readonly string[], isDark: boolean) {
     const slots: Record<string, React.ReactNode> = {};
     panelIds.forEach((id, idx) => {
-        const bg = isDark ? (idx % 2 === 0 ? '#1e293b' : '#0f172a') : PALETTE[idx % PALETTE.length];
-        slots[id] = (
-            <div
-                style={{
-                    width: '100%',
-                    height: '100%',
-                    background: bg,
-                    color: isDark ? '#f8fafc' : '#0f172a',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: 8,
-                    boxSizing: 'border-box',
-                    fontWeight: 800,
-                    fontSize: '0.8rem',
-                }}
-            >
-                <span>{idx + 1}</span>
-                <span style={{ opacity: 0.72, fontSize: '0.7rem' }}>{id}</span>
-            </div>
+        slots[id] = isDark ? (
+            idx % 2 === 0 ? (
+                <RainFlashbackArt />
+            ) : (
+                <KatanaFlashArt dark />
+            )
+        ) : (
+            ART_SEQUENCE[idx % ART_SEQUENCE.length]
         );
     });
     return slots;
@@ -62,27 +61,49 @@ export const AllPresetsCatalog: Story = {
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
                 gap: 24,
-                maxWidth: 1120,
+                maxWidth: 1180,
                 margin: '0 auto',
             }}
         >
-            {Object.values(MANGA_PRESETS).map((preset) => (
-                <div key={preset.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>
-                        {preset.nameJa}{' '}
-                        <span style={{ fontWeight: 500, fontSize: '0.78rem', color: '#64748b' }}>
-                            ({preset.id})
-                        </span>
+            {Object.values(MANGA_PRESETS).map((preset) => {
+                const isSpread = preset.options.format === 'spread-b5';
+                return (
+                    <div
+                        key={preset.id}
+                        style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 8,
+                            gridColumn: isSpread ? 'span 2' : undefined,
+                        }}
+                    >
+                        <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>
+                            {preset.nameJa}{' '}
+                            <span
+                                style={{ fontWeight: 500, fontSize: '0.78rem', color: '#64748b' }}
+                            >
+                                ({preset.id})
+                            </span>
+                        </div>
+                        <div
+                            style={{
+                                maxWidth: preset.id === 'yonkoma' ? 180 : isSpread ? 560 : 280,
+                                boxShadow: '0 6px 18px rgba(15,23,42,0.14)',
+                            }}
+                        >
+                            <MangaTemplate
+                                preset={preset}
+                                spineShadow={isSpread}
+                                showReadingOrderBadges
+                                panels={buildDemoSlots(
+                                    preset.panelIds,
+                                    preset.paperTheme === 'dark',
+                                )}
+                            />
+                        </div>
                     </div>
-                    <div style={{ maxWidth: preset.id === 'yonkoma' ? 180 : 280 }}>
-                        <MangaTemplate
-                            preset={preset}
-                            showReadingOrderBadges
-                            panels={buildDemoSlots(preset.panelIds, preset.paperTheme === 'dark')}
-                        />
-                    </div>
-                </div>
-            ))}
+                );
+            })}
         </div>
     ),
 };

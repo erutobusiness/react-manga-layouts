@@ -1,7 +1,14 @@
 // Page & Spread Components
 export { MangaPage } from './components/MangaPage';
 export { MangaSpread } from './components/MangaSpread';
-export { KomaSplit, KomaTier, KomaFrame, KomaBreakout, KomaInset } from './components/KomaSplit';
+export {
+    KomaSplit,
+    KomaTier,
+    KomaFrame,
+    KomaBreakout,
+    KomaInset,
+    KomaCutIn,
+} from './components/KomaSplit';
 export { MangaTemplate } from './components/MangaTemplate';
 
 // Guided Reading
@@ -13,12 +20,18 @@ export {
     WebtoonBeat,
     WebtoonLayer,
     WebtoonBridge,
+    WebtoonStickyScene,
+    WebtoonDialogueRail,
     WEBTOON_SPACING_PX,
 } from './components/Webtoon';
 
 // Pure Geometry Engine & Presets
 export {
     computePageLayout,
+    mapLogicalEdges,
+    computeInscribedRect,
+    computeBreakoutClipPathPage,
+    pointInConvexPolygon,
     PAPER_FORMATS,
     parseAspectRatio,
     resolvePageMargin,
@@ -43,8 +56,10 @@ export type {
     KomaTierProps,
     KomaFrameProps,
     BreakoutAnchor,
+    InsetShape,
     KomaBreakoutProps,
     KomaInsetProps,
+    KomaCutInProps,
 } from './components/KomaSplit';
 export type { MangaTemplateProps } from './components/MangaTemplate';
 export type {
@@ -57,6 +72,8 @@ export type {
     WebtoonStripProps,
     WebtoonTheme,
     WebtoonBeatProps,
+    WebtoonBeatAlign,
+    WebtoonBeatWidth,
     WebtoonSpacing,
     WebtoonFrameStyle,
     WebtoonReveal,
@@ -64,13 +81,19 @@ export type {
     WebtoonLayerProps,
     WebtoonLayerDepth,
     WebtoonBridgeProps,
+    WebtoonStickySceneProps,
+    StickyBackdropMotion,
+    WebtoonDialogueRailProps,
+    DialogueRailPattern,
 } from './components/Webtoon';
 export type {
     BleedSpec,
     ComputedPageLayout,
     ComputedPanel,
     DividerRecord,
+    EdgeInsets,
     GenerateBorderPathsOptions,
+    HalfPlaneSpec,
     LayoutNode,
     LogicalBleedEdge,
     MangaLayoutPreset,

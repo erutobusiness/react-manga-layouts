@@ -1,14 +1,8 @@
-import type { Point, Rect } from './types';
+import type { EdgeInsets, HalfPlaneSpec, PhysicalEdge, Point, Rect } from './types';
 
 export const GEOM_EPS = 1e-5;
 
-export interface HalfPlane {
-    anchor: Point;
-    /** Unit normal pointing from the `before` half toward the `after` half */
-    normal: Point;
-    /** If true, keeps `(p - anchor) · normal >= 0`; otherwise keeps `<= 0` */
-    keepPositive: boolean;
-}
+export type HalfPlane = HalfPlaneSpec;
 
 export function dot(a: Point, b: Point): number {
     return a.x * b.x + a.y * b.y;
@@ -66,7 +60,6 @@ export function polygonArea(polygon: readonly Point[]): number {
 
 export function ensureClockwise(polygon: readonly Point[]): Point[] {
     const copy = polygon.map((p) => ({ x: p.x, y: p.y }));
-    // In screen coordinates (Y down), positive signedArea is visually clockwise.
     if (signedArea(copy) < 0) {
         copy.reverse();
     }
@@ -88,7 +81,6 @@ export function cleanPolygon(polygon: readonly Point[], eps = 1e-3): Point[] {
     }
     if (deduped.length < 3) return [];
 
-    // Remove collinear vertices so CSS clip-path and SVG paths stay minimal
     const simplified: Point[] = [];
     const n = deduped.length;
     for (let i = 0; i < n; i += 1) {
@@ -198,8 +190,7 @@ export function polygonCentroid(polygon: readonly Point[]): Point {
 }
 
 /**
- * Exact inward parallel edge offset for any convex polygon (used for double borders).
- * Shifts every edge inward by `distance` along its inward normal and clips successively.
+ * Exact inward parallel edge offset for any convex polygon (used for double borders and safe anchors).
  */
 export function insetPolygon(polygon: readonly Point[], offset: number): Point[] {
     const cw = cleanPolygon(polygon);
@@ -212,7 +203,6 @@ export function insetPolygon(polygon: readonly Point[], offset: number): Point[]
         const edge = sub(b, a);
         const edgeLen = length(edge);
         if (edgeLen < GEOM_EPS) continue;
-        // For clockwise polygon in Y-down screen space, inward normal is (-dy, dx) / len
         const inwardNormal = { x: -edge.y / edgeLen, y: edge.x / edgeLen };
         const shiftedAnchor = add(a, scale(inwardNormal, offset));
         planes.push({
@@ -226,8 +216,193 @@ export function insetPolygon(polygon: readonly Point[], offset: number): Point[]
 }
 
 /**
- * Checks whether a polygon is strictly convex (all turns share the same winding sign).
+ * Checks whether a point lies inside or on the boundary of a clockwise convex polygon.
  */
+export function pointInConvexPolygon(point: Point, polygon: readonly Point[], eps = 1e-2): boolean {
+    const cw = ensureClockwise(polygon);
+    if (cw.length < 3) return false;
+    for (let i = 0; i < cw.length; i += 1) {
+        const a = cw[i];
+        const b = cw[(i + 1) % cw.length];
+        // In screen Y-down coordinates, clockwise edges keep interior points at cross >= 0
+        const cross = (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
+        if (cross < -eps) return false;
+    }
+    return true;
+}
+
+function horizontalSpanAtY(polygon: readonly Point[], y: number): [number, number] | null {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    const n = polygon.length;
+    for (let i = 0; i < n; i += 1) {
+        const a = polygon[i];
+        const b = polygon[(i + 1) % n];
+        if (Math.abs(a.y - b.y) < GEOM_EPS) {
+            if (Math.abs(y - a.y) <= 1e-2) {
+                minX = Math.min(minX, a.x, b.x);
+                maxX = Math.max(maxX, a.x, b.x);
+            }
+            continue;
+        }
+        const lo = Math.min(a.y, b.y);
+        const hi = Math.max(a.y, b.y);
+        if (y >= lo - GEOM_EPS && y <= hi + GEOM_EPS) {
+            const t = (y - a.y) / (b.y - a.y);
+            const x = a.x + (b.x - a.x) * t;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+        }
+    }
+    if (!Number.isFinite(minX) || !Number.isFinite(maxX) || maxX < minX) return null;
+    return [minX, maxX];
+}
+
+/**
+ * Finds a near-maximal axis-aligned safe content rectangle strictly inside a convex polygon.
+ * Guarantees all 4 corners lie inside the slanted panel so text/UI placed with `safeContent`
+ * never gets sliced off by diagonal panel borders.
+ */
+export function computeInscribedRect(
+    polygon: readonly Point[],
+    bounds?: Rect,
+): { rect: Rect; paddingPercent: EdgeInsets } {
+    const b = bounds ?? polygonBounds(polygon);
+    if (polygon.length < 3 || b.width <= GEOM_EPS || b.height <= GEOM_EPS) {
+        return {
+            rect: b,
+            paddingPercent: { top: 0, right: 0, bottom: 0, left: 0 },
+        };
+    }
+
+    // Fast path: axis-aligned rectangle already fills 100% of its bounds
+    if (polygon.length === 4 && Math.abs(polygonArea(polygon) - b.width * b.height) <= 0.5) {
+        return {
+            rect: b,
+            paddingPercent: { top: 0, right: 0, bottom: 0, left: 0 },
+        };
+    }
+
+    // Sample vertical bands (top/bottom pairs) and take intersection of horizontal spans
+    const steps = 16;
+    const ys: number[] = [];
+    for (let i = 0; i <= steps; i += 1) {
+        ys.push(b.y + (b.height * i) / steps);
+    }
+    const spans = ys.map((y) => horizontalSpanAtY(polygon, y));
+
+    let bestArea = -1;
+    let bestRect: Rect = {
+        x: b.x + b.width * 0.25,
+        y: b.y + b.height * 0.25,
+        width: b.width * 0.5,
+        height: b.height * 0.5,
+    };
+
+    for (let i = 0; i < steps; i += 1) {
+        const sTop = spans[i];
+        if (!sTop) continue;
+        let left = sTop[0];
+        let right = sTop[1];
+        for (let j = i + 1; j <= steps; j += 1) {
+            const sCur = spans[j];
+            if (!sCur) break;
+            left = Math.max(left, sCur[0]);
+            right = Math.min(right, sCur[1]);
+            const w = right - left;
+            const h = ys[j] - ys[i];
+            if (w <= 1 || h <= 1) continue;
+            const area = w * h;
+            if (area > bestArea) {
+                bestArea = area;
+                bestRect = { x: left, y: ys[i], width: w, height: h };
+            }
+        }
+    }
+
+    const padLeft = Math.max(0, Math.min(45, ((bestRect.x - b.x) / b.width) * 100));
+    const padRight = Math.max(
+        0,
+        Math.min(45, ((b.x + b.width - (bestRect.x + bestRect.width)) / b.width) * 100),
+    );
+    const padTop = Math.max(0, Math.min(45, ((bestRect.y - b.y) / b.height) * 100));
+    const padBottom = Math.max(
+        0,
+        Math.min(45, ((b.y + b.height - (bestRect.y + bestRect.height)) / b.height) * 100),
+    );
+
+    return {
+        rect: bestRect,
+        paddingPercent: {
+            top: Number(padTop.toFixed(2)),
+            right: Number(padRight.toFixed(2)),
+            bottom: Number(padBottom.toFixed(2)),
+            left: Number(padLeft.toFixed(2)),
+        },
+    };
+}
+
+/**
+ * Computes a half-clipped breakout polygon in full-page coordinates.
+ * Escaped edges extend far outside the page canvas while non-escaped edges remain strictly
+ * clipped along the parent panel's actual (including slanted) boundaries.
+ */
+export function computeBreakoutClipPathPage(
+    polygon: readonly Point[],
+    pageWidth: number,
+    pageHeight: number,
+    escapeEdges: readonly PhysicalEdge[],
+): string {
+    if (escapeEdges.length >= 4 || polygon.length < 3) {
+        return 'none';
+    }
+    const cw = ensureClockwise(polygon);
+    const escapeSet = new Set(escapeEdges);
+
+    // Oversized canvas so breakout content escaping specified edges is never truncated
+    const padX = pageWidth * 0.6;
+    const padY = pageHeight * 0.6;
+    const bigRect: Rect = {
+        x: -padX,
+        y: -padY,
+        width: pageWidth + padX * 2,
+        height: pageHeight + padY * 2,
+    };
+
+    const retainedPlanes: HalfPlane[] = [];
+    for (let i = 0; i < cw.length; i += 1) {
+        const a = cw[i];
+        const b = cw[(i + 1) % cw.length];
+        const edge = sub(b, a);
+        const edgeLen = length(edge);
+        if (edgeLen < GEOM_EPS) continue;
+        // Outward normal for clockwise edge in Y-down screen space is (dy, -dx) / len
+        const outNormal = { x: edge.y / edgeLen, y: -edge.x / edgeLen };
+        // Classify the dominant outward facing direction of this panel edge
+        let dominant: PhysicalEdge;
+        if (Math.abs(outNormal.y) >= Math.abs(outNormal.x)) {
+            dominant = outNormal.y < 0 ? 'top' : 'bottom';
+        } else {
+            dominant = outNormal.x < 0 ? 'left' : 'right';
+        }
+
+        if (!escapeSet.has(dominant)) {
+            // Keep interior side of this edge (inward normal = -outNormal)
+            retainedPlanes.push({
+                anchor: a,
+                normal: { x: -outNormal.x, y: -outNormal.y },
+                keepPositive: true,
+            });
+        }
+    }
+
+    if (retainedPlanes.length === 0) return 'none';
+    const clipped = clipPolygonByHalfPlanes(rectToPolygon(bigRect), retainedPlanes);
+    if (clipped.length < 3) return 'none';
+
+    return polygonToClipPath(clipped, { x: 0, y: 0, width: pageWidth, height: pageHeight });
+}
+
 export function isConvexPolygon(polygon: readonly Point[]): boolean {
     if (polygon.length < 3) return false;
     let sign = 0;
@@ -271,9 +446,6 @@ export function isSelfIntersecting(polygon: readonly Point[]): boolean {
     return false;
 }
 
-/**
- * Measures the exact perpendicular gap between two sets of panels separated by a divider normal.
- */
 export function measureNormalGutter(
     beforePolygons: readonly (readonly Point[])[],
     afterPolygons: readonly (readonly Point[])[],

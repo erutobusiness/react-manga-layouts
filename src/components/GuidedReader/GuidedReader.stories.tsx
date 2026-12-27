@@ -1,5 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { GuidedReader, KomaFrame, KomaTier } from '../../index';
+import { GuidedReader, KomaBreakout, KomaFrame, KomaTier } from '../../index';
+import {
+    ClimaxImpactSpreadArt,
+    KatanaFlashArt,
+    MangaSfx,
+    RainFlashbackArt,
+    ShonenRooftopArt,
+    VerticalBalloon,
+} from '../../stories/artwork/MangaArtwork';
 
 const meta = {
     title: 'Reading Modes/GuidedReader',
@@ -19,50 +27,55 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const panelContent = (bg: string, num: string, text: string) => (
-    <div
-        style={{
-            width: '100%',
-            height: '100%',
-            background: bg,
-            padding: 18,
-            boxSizing: 'border-box',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            gap: 6,
-            textAlign: 'center',
-        }}
-    >
-        <div style={{ fontSize: '0.78rem', fontWeight: 800, opacity: 0.7 }}>{num}</div>
-        <div style={{ fontSize: '1.05rem', fontWeight: 900 }}>{text}</div>
-    </div>
-);
-
 export const InteractiveGuidedView: Story = {
     render: () => (
-        <div style={{ maxWidth: 460, margin: '0 auto' }}>
+        <div style={{ maxWidth: 480, margin: '0 auto' }}>
             <GuidedReader format="b5" readingDirection="rtl" showReadingOrderBadges>
-                <KomaTier ratio={1.1} slant={-4}>
-                    <KomaFrame id="g1" bleed={['top', 'start', 'end']} label="対峙">
-                        {panelContent('#fef3c7', 'PANEL 1', '静寂を切り裂く足音')}
+                <KomaTier ratio={1.08} slant={-4}>
+                    <KomaFrame
+                        id="g1"
+                        bleed={['top', 'start', 'end']}
+                        borderStyle="pen"
+                        label="対峙"
+                    >
+                        <ShonenRooftopArt />
+                        <KomaBreakout
+                            layer="dialogue"
+                            anchor="top-right"
+                            offset={{ x: -28, y: 14 }}
+                        >
+                            <VerticalBalloon text="静寂を切り裂く" />
+                        </KomaBreakout>
                     </KomaFrame>
                 </KomaTier>
-                <KomaTier ratio={1} columns={[1.15, 1]} dividerAngles={[10]}>
-                    <KomaFrame id="g2" label="視線">
-                        {panelContent('#dbeafe', 'PANEL 2', '「待っていたぞ」')}
+                <KomaTier ratio={1.05} columns={[1.15, 1]} dividerAngles={[10]}>
+                    <KomaFrame id="g2" borderStyle="pen" label="視線">
+                        <KatanaFlashArt />
+                        <KomaBreakout layer="dialogue" anchor="top-left" offset={{ x: 18, y: 14 }}>
+                            <VerticalBalloon text="待っていたぞ" />
+                        </KomaBreakout>
                     </KomaFrame>
-                    <KomaFrame id="g3" label="応答">
-                        {panelContent('#fce7f3', 'PANEL 3', '「ここで決める！」')}
+                    <KomaFrame id="g3" borderStyle="shattered" label="応答">
+                        <KatanaFlashArt dark />
                     </KomaFrame>
                 </KomaTier>
                 <KomaTier ratio={1.05} columns={[0.9, 1.3]} dividerAngles={[-8]}>
-                    <KomaFrame id="g4" label="抜刀">
-                        {panelContent('#dcfce7', 'PANEL 4', '一歩踏み込む')}
+                    <KomaFrame id="g4" borderStyle="pen" label="抜刀">
+                        <RainFlashbackArt />
                     </KomaFrame>
-                    <KomaFrame id="g5" bleed={['bottom', 'end']} label="一閃">
-                        {panelContent('#fee2e2', 'PANEL 5', 'ドン!!')}
+                    <KomaFrame id="g5" bleed={['bottom', 'end']} borderStyle="pen" label="一閃">
+                        <ClimaxImpactSpreadArt />
+                        <div
+                            style={{
+                                position: 'absolute',
+                                inset: 0,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                            }}
+                        >
+                            <MangaSfx text="ドン!!" size="2.2rem" />
+                        </div>
                     </KomaFrame>
                 </KomaTier>
             </GuidedReader>

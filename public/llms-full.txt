@@ -31,7 +31,7 @@ Layer `data-manga-layer` attributes on `<MangaPage>`:
 
 ### `<MangaPage>`
 Props:
-- `format?: 'b5' | 'a4' | 'a5' | 'tankobon' | 'shiroku' | 'yonkoma' | 'square' | 'wide'` (default `'b5'`)
+- `format?: 'b5' | 'b4-commercial' | 'a4' | 'a5' | 'tankobon' | 'shiroku' | 'yonkoma' | 'square' | 'wide' | 'spread-b5' | 'spread-tankobon'` (default `'b5'`)
 - `aspectRatio?: number | string` (overrides `format`, e.g. `'182 / 257'`)
 - `readingDirection?: 'rtl' | 'ltr'` (default `'rtl'`)
 - `rowGutter?: number` (default `18`)
@@ -40,6 +40,8 @@ Props:
 - `borderWidth?: number` (default `3`)
 - `borderColor?: string` (default `'#111111'`, or `'#f8fafc'` when `paperTheme="dark"`)
 - `paperTheme?: 'white' | 'dark' | 'cream' | 'transparent'` (default `'white'`)
+- `spineShadow?: boolean` (realistic center binding shading on unified spread formats)
+- `showManuscriptGuides?: boolean` (overlays inner frame, center tombo registration crosses, and spine safety zone)
 - `responsive?: 'page' | 'stack' | 'auto'` (default `'page'`)
 - `stackBreakpoint?: number` (default `480`)
 - `layout?: LayoutNode` + `panels?: Record<string, ReactNode>` (data-driven mode)
@@ -50,14 +52,15 @@ Props:
   - `slant` tilts the horizontal boundary below this tier.
   - `dividerAngles` tilts vertical dividers between sibling columns inside the tier.
 - `<KomaSplit direction="vertical" | "horizontal" ratio={1} ratios={[1, 1.2]} angles={[-5]} gutter={10}>`:
-  - Arbitrary recursive BSP nesting (e.g., tall right panel beside vertically stacked left panels).
+  - Arbitrary recursive BSP nesting (e.g., tall right panel beside vertically stacked left panels, or continuous spine-crossing spreads).
 
 ### `<KomaFrame>`
 - `id?: string`, `ratio?: number`
 - `bleed?: boolean | LogicalBleedEdge | LogicalBleedEdge[]`
   - Logical edges: `'top' | 'bottom' | 'start' | 'end' | 'left' | 'right' | 'gutter' | 'outer' | 'all'`
-  - `'start'` maps to right in `rtl` and left in `ltr`; `'gutter'` maps to the binding spine side inside `<MangaSpread>`.
-- `borderStyle?: 'solid' | 'none' | 'double' | 'dashed' | 'rounded' | 'rough'` (default `'solid'`)
+- `openEdges?: BleedSpec` (omit ink borders on specific edges without bleeding to trim)
+- `borderStyle?: 'solid' | 'pen' | 'none' | 'double' | 'dashed' | 'rounded' | 'rough' | 'shattered' | 'fade'` (default `'solid'`)
+- `safeContent?: boolean` (auto-pads inner content to the inscribed safe rectangle so slanted corners never clip text; also exposes `--koma-safe-top/right/bottom/left`)
 - `borderWidth?: number`, `borderColor?: string`, `borderRadius?: number`, `background?: string`, `label?: string`
 
 ### `<KomaBreakout>`
@@ -65,14 +68,13 @@ Portals content out of its parent `<KomaFrame>` clip-path while remaining anchor
 - `layer?: 'breakout' | 'dialogue'` (default `'breakout'`)
 - `anchor?: 'center' | 'top' | 'bottom' | 'left' | 'right' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'`
 - `offset?: { x?: number | string; y?: number | string }`
-- `whiteBacking?: boolean` (default `false`; draws an opaque paper-colored outline behind the breakout so underlying ink borders do not slice through characters)
-- `backingColor?: string`, `backingSize?: number` (default `4`)
+- `escapeEdges?: BleedSpec` (default `'all'`; pass e.g. `['top']` for half-clipped breakouts whose head/weapon pierces the top border while torso clips cleanly at the bottom)
+- `whiteBacking?: boolean` (default `false`; smooth circular SVG `<feMorphology operator="dilate">` white-ink backing masking intersecting borders)
+- `backingColor?: string`, `backingSize?: number` (default `5`)
 
-### `<KomaInset>`
-Floating inset panel (重ねコマ) rendered in the topmost overlay layer with a crisp paper halo:
-- `x: number`, `y: number`, `width: number`, `height: number` (page percentages `0..100`)
-- `angle?: number`, `gutterFrame?: number` (default `6`), `gutterColor?: string`
-- `borderStyle?: 'solid' | 'double' | 'dashed' | 'rounded' | 'none'`, `borderWidth?: number`, `borderColor?: string`, `background?: string`, `shadow?: boolean`
+### `<KomaInset>` & `<KomaCutIn>`
+- `<KomaInset x y width height shape="rect | slant | circle | diamond | hexagon | jagged" angle gutterFrame borderStyle borderWidth borderColor background shadow>`
+- `<KomaCutIn y={67} height={11} angle={-6} width={112} haloWidth={7} borderWidth={3.5} background="#111111">` (full-width diagonal cut-in band)
 
 ---
 
@@ -100,6 +102,7 @@ Built-in preset keys:
 - `nestedIrregular` (`p1`..`p5`)
 - `flashbackNoir` (`p1`..`p4`)
 - `shojoOpen` (`p1`..`p4`)
+- `unifiedSpreadBattle` (`setup1`, `setup2`, `setup3`, `heroSpread`, `aftermath`, `reaction`)
 
 ---
 
@@ -115,13 +118,17 @@ Built-in preset keys:
 
 ### `<WebtoonBeat>`
 - `spacing?: 'none' | 'tight' | 'normal' | 'pause' | 'scene' | 'cliffhanger' | number` (default `'normal'`; scales proportionally with container width via `cqi`)
-- `frame?: 'framed' | 'bleed' | 'inset' | 'slanted-top' | 'slanted-bottom' | 'slanted-both'`
+- `align?: 'center' | 'left' | 'right'`, `width?: 'full' | 'wide' | 'medium' | 'narrow' | number | string`, `overlap?: number`
+- `frame?: 'framed' | 'bleed' | 'inset' | 'slanted-top' | 'slanted-bottom' | 'slanted-both'`, `slantAngle?: number` (default `7`)
 - `reveal?: 'none' | 'fade' | 'fade-up' | 'zoom-in' | 'clip-wipe' | 'slide-left' | 'slide-right'` (native CSS `animation-timeline: view()`, auto-disabled under `prefers-reduced-motion: reduce`)
 - `transition?: { from: string; to: string; height?: number }` (inter-panel mood gradient band)
+- `breakout?: ReactNode` (unclipped breakout slot escaping the beat frame)
 
-### `<WebtoonLayer>` & `<WebtoonBridge>`
+### `<WebtoonLayer>`, `<WebtoonBridge>`, `<WebtoonStickyScene>` & `<WebtoonDialogueRail>`
 - `<WebtoonLayer depth="bg | mid | art | foreground | dialogue" parallax={-1..1}>`
 - `<WebtoonBridge align="start | center | end" overlapTop={0} overlapBottom={0} writingMode="horizontal | vertical">`
+- `<WebtoonStickyScene scrollLength="180vh" viewportHeight="78vh" backdrop={...} backdropMotion="zoom-in | zoom-out | darken | none">`
+- `<WebtoonDialogueRail pattern="zigzag-rtl | zigzag-ltr | cascade-right | cascade-left | center" gap={22} overlapTop overlapBottom>`
 
 ---
 

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { createPortal } from 'react-dom';
+import { computeBreakoutClipPathPage, mapLogicalEdges, type BleedSpec } from '../../core';
 import { useMangaPageContext, usePanelContext } from '../../context/MangaLayoutContext';
 import { clamp, sanitizeNonNegative } from '../../utils/validation';
 import styles from './KomaLayers.module.css';
@@ -28,14 +29,22 @@ export interface KomaBreakoutProps {
     /** Pixel or CSS length offset applied from the anchor point. */
     offset?: { x?: number | string; y?: number | string };
     /**
-     * Renders a crisp opaque contour backing behind the element (inspired by CLIP STUDIO PAINT's
-     * white-fill masking layer) so intersecting panel borders do not cut through the character.
+     * Which parent panel edges this breakout is allowed to cross (`'all'` by default).
+     * Pass e.g. `['top']` for commercial manga half-clipped breakouts: the character's head/weapon
+     * breaks out past the top ink border while the torso stays cleanly clipped at the bottom border!
+     * @default 'all'
+     */
+    escapeEdges?: BleedSpec;
+    /**
+     * Renders a smooth, isotropic opaque contour backing behind the element via SVG dilation
+     * (`feMorphology` + soft circular smoothing), replicating CLIP STUDIO PAINT's border masking
+     * so intersecting panel ink lines never slice through the character.
      * @default false
      */
     whiteBacking?: boolean;
     /** Backing outline color (defaults to the current page paper color, adapting to dark flashbacks). */
     backingColor?: string;
-    /** Thickness of the white backing contour in pixels. @default 4 */
+    /** Thickness of the white backing contour in pixels. @default 5 */
     backingSize?: number;
     /** Custom stacking order within the target layer. */
     zIndex?: number;
@@ -84,30 +93,66 @@ function toCssLength(value: number | string | undefined): string {
     return value;
 }
 
-function buildBackingFilter(color: string, size: number): string {
-    const s = clamp(size, 1, 16, 4);
-    const shadows: string[] = [];
-    const directions = 12;
-    for (let i = 0; i < directions; i += 1) {
-        const theta = (i * 2 * Math.PI) / directions;
-        const dx = Number((Math.cos(theta) * s).toFixed(2));
-        const dy = Number((Math.sin(theta) * s).toFixed(2));
-        shadows.push(`drop-shadow(${dx}px ${dy}px 0 ${color})`);
-    }
-    return shadows.join(' ');
-}
+const SvgBackingFilterDef: React.FC<{ id: string; color: string; size: number }> = ({
+    id,
+    color,
+    size,
+}) => {
+    const r = clamp(size, 1, 18, 5);
+    const blur = Number(Math.max(0.6, r * 0.32).toFixed(2));
+    return (
+        <svg
+            width="0"
+            height="0"
+            aria-hidden="true"
+            focusable="false"
+            style={{ position: 'absolute', width: 0, height: 0, pointerEvents: 'none' }}
+        >
+            <defs>
+                <filter
+                    id={id}
+                    x="-35%"
+                    y="-35%"
+                    width="170%"
+                    height="170%"
+                    colorInterpolationFilters="sRGB"
+                >
+                    {/* Dilate alpha then softly round corners and threshold for crisp circular halo */}
+                    <feMorphology in="SourceAlpha" operator="dilate" radius={r} result="dilated" />
+                    <feGaussianBlur in="dilated" stdDeviation={blur} result="softened" />
+                    <feComponentTransfer in="softened" result="crispHalo">
+                        <feFuncA type="linear" slope="14" intercept="-5" />
+                    </feComponentTransfer>
+                    <feFlood floodColor={color} result="haloColor" />
+                    <feComposite
+                        in="haloColor"
+                        in2="crispHalo"
+                        operator="in"
+                        result="coloredHalo"
+                    />
+                    <feMerge>
+                        <feMergeNode in="coloredHalo" />
+                        <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                </filter>
+            </defs>
+        </svg>
+    );
+};
 
 /**
  * Escapes the parent `<KomaFrame>` clip-path by portaling into the page's dedicated
- * `breakout` or `dialogue` layer while staying anchored to the panel's coordinates.
+ * `breakout` or `dialogue` layer. Supports half-clipped breakouts (`escapeEdges={['top']}`)
+ * and smooth SVG dilation white backing.
  */
 export const KomaBreakout: React.FC<KomaBreakoutProps> = ({
     layer = 'breakout',
     anchor = 'center',
     offset,
+    escapeEdges = 'all',
     whiteBacking = false,
     backingColor,
-    backingSize = 4,
+    backingSize = 5,
     zIndex,
     className = '',
     style,
@@ -115,16 +160,16 @@ export const KomaBreakout: React.FC<KomaBreakoutProps> = ({
 }) => {
     const pageCtx = useMangaPageContext();
     const panelCtx = usePanelContext();
+    const rawUid = useId();
+    const filterId = `koma-backing-${rawUid.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
     const effectiveBackingColor = backingColor ?? pageCtx?.paperColor ?? '#ffffff';
-    const backingFilter = whiteBacking
-        ? buildBackingFilter(effectiveBackingColor, sanitizeNonNegative(backingSize, 4))
-        : undefined;
+    const safeBackingSize = sanitizeNonNegative(backingSize, 5);
+    const backingFilterStyle = whiteBacking ? `url(#${filterId})` : undefined;
 
-    // Fallback (stack mode, SSR, or standalone usage): render safely inside panel bounds
     if (!pageCtx || !panelCtx || pageCtx.mode === 'stack') {
         const inlineStyle: React.CSSProperties = {
-            ...(backingFilter ? { filter: backingFilter } : {}),
+            ...(backingFilterStyle ? { filter: backingFilterStyle } : {}),
             ...(zIndex !== undefined ? { zIndex } : {}),
             ...style,
         };
@@ -137,6 +182,13 @@ export const KomaBreakout: React.FC<KomaBreakoutProps> = ({
                 data-manga-layer={layer}
                 style={inlineStyle}
             >
+                {whiteBacking && (
+                    <SvgBackingFilterDef
+                        id={filterId}
+                        color={effectiveBackingColor}
+                        size={safeBackingSize}
+                    />
+                )}
                 {children}
             </div>
         );
@@ -149,29 +201,70 @@ export const KomaBreakout: React.FC<KomaBreakoutProps> = ({
     const ox = toCssLength(offset?.x);
     const oy = toCssLength(offset?.y);
 
+    const resolvedEscape = mapLogicalEdges(
+        escapeEdges,
+        pageCtx.layout.readingDirection,
+        pageCtx.layout.pageSide,
+    );
+    const halfClipPath = computeBreakoutClipPathPage(
+        panelCtx.panel.polygon,
+        pageCtx.layout.width,
+        pageCtx.layout.height,
+        resolvedEscape,
+    );
+
     const portalStyle: React.CSSProperties = {
         left: `${coords.left}%`,
         top: `${coords.top}%`,
         transform: `translate(calc(${coords.tx} + ${ox}), calc(${coords.ty} + ${oy}))`,
-        ...(backingFilter ? { filter: backingFilter } : {}),
+        ...(backingFilterStyle ? { filter: backingFilterStyle } : {}),
         ...(zIndex !== undefined ? { zIndex } : {}),
         ...style,
     };
 
-    return createPortal(
+    const breakoutNode = (
         <div
             className={className ? `${styles.breakoutPortal} ${className}` : styles.breakoutPortal}
             data-manga-breakout="portal"
             data-manga-layer={layer}
             data-parent-koma={panelCtx.panel.id}
+            data-escape-edges={resolvedEscape.join(',') || 'none'}
             style={portalStyle}
         >
+            {whiteBacking && (
+                <SvgBackingFilterDef
+                    id={filterId}
+                    color={effectiveBackingColor}
+                    size={safeBackingSize}
+                />
+            )}
             {children}
-        </div>,
-        host,
+        </div>
     );
+
+    if (halfClipPath !== 'none') {
+        return createPortal(
+            <div
+                className={styles.halfClipMask}
+                data-manga-half-clip="true"
+                data-parent-koma={panelCtx.panel.id}
+                style={{
+                    clipPath: halfClipPath,
+                    WebkitClipPath: halfClipPath,
+                    ...(zIndex !== undefined ? { zIndex } : {}),
+                }}
+            >
+                {breakoutNode}
+            </div>,
+            host,
+        );
+    }
+
+    return createPortal(breakoutNode, host);
 };
 KomaBreakout.displayName = 'KomaBreakout';
+
+export type InsetShape = 'rect' | 'slant' | 'circle' | 'diamond' | 'hexagon' | 'jagged';
 
 export interface KomaInsetProps {
     /** Left position as a percentage of page width (`0..100`). */
@@ -182,6 +275,8 @@ export interface KomaInsetProps {
     width: number;
     /** Height as a percentage of page height (`5..100`). */
     height: number;
+    /** Geometric silhouette of the inset panel. @default 'rect' */
+    shape?: InsetShape;
     /** Optional tilt angle in degrees (clamped to `-20..20`). @default 0 */
     angle?: number;
     /** White paper halo around the inset panel so its border separates cleanly from underlying art (px). @default 6 */
@@ -206,15 +301,30 @@ export interface KomaInsetProps {
     children?: React.ReactNode;
 }
 
+const SHAPE_CLIP_PATHS: Record<Exclude<InsetShape, 'rect' | 'circle'>, string> = {
+    slant: 'polygon(10% 0%, 100% 0%, 90% 100%, 0% 100%)',
+    diamond: 'polygon(50% 2%, 98% 50%, 50% 98%, 2% 50%)',
+    hexagon: 'polygon(22% 2%, 78% 2%, 98% 50%, 78% 98%, 22% 98%, 2% 50%)',
+    jagged: 'polygon(4% 12%, 22% 3%, 44% 10%, 68% 2%, 96% 11%, 92% 48%, 98% 88%, 74% 96%, 48% 90%, 24% 97%, 3% 86%, 8% 50%)',
+};
+
+const SHAPE_SVG_POLYGONS: Record<Exclude<InsetShape, 'rect' | 'circle'>, string> = {
+    slant: '10,2 98,2 90,98 2,98',
+    diamond: '50,3 97,50 50,97 3,50',
+    hexagon: '22,3 78,3 97,50 78,97 22,97 3,50',
+    jagged: '4,12 22,3 44,10 68,2 96,11 92,48 98,88 74,96 48,90 24,97 3,86 8,50',
+};
+
 /**
- * Floating inset panel (重ねコマ) layered cleanly over underlying panels in the page overlay layer,
- * complete with a crisp paper halo margin and independent ink frame.
+ * Floating inset panel (重ねコマ) supporting rectangular, slanted, circular, diamond,
+ * hexagonal, and jagged impact silhouettes layered cleanly over underlying panels.
  */
 export const KomaInset: React.FC<KomaInsetProps> = ({
     x,
     y,
     width,
     height,
+    shape = 'rect',
     angle = 0,
     gutterFrame = 6,
     gutterColor,
@@ -240,9 +350,11 @@ export const KomaInset: React.FC<KomaInsetProps> = ({
 
     const haloColor = gutterColor ?? pageCtx?.paperColor ?? '#ffffff';
     const inkColor = borderColor ?? pageCtx?.inkColor ?? '#111111';
+    const isStacked = pageCtx?.mode === 'stack';
+    const isPolyShape = shape !== 'rect' && shape !== 'circle';
 
     const borderCssStyle: React.CSSProperties =
-        borderStyle === 'none'
+        borderStyle === 'none' || isPolyShape
             ? { border: 'none' }
             : {
                   borderStyle:
@@ -253,15 +365,14 @@ export const KomaInset: React.FC<KomaInsetProps> = ({
                             : 'solid',
                   borderWidth: borderStyle === 'double' ? Math.max(4, safeBorder * 2) : safeBorder,
                   borderColor: inkColor,
-                  borderRadius: borderStyle === 'rounded' ? 12 : 0,
+                  borderRadius: shape === 'circle' ? '50%' : borderStyle === 'rounded' ? 12 : 0,
               };
-
-    const isStacked = pageCtx?.mode === 'stack';
 
     const outerStyle: React.CSSProperties = isStacked
         ? {
               padding: safeGutter,
-              background: haloColor,
+              background: isPolyShape ? 'transparent' : haloColor,
+              borderRadius: shape === 'circle' ? '50%' : undefined,
               ...(zIndex !== undefined ? { zIndex } : {}),
               ...style,
           }
@@ -270,13 +381,16 @@ export const KomaInset: React.FC<KomaInsetProps> = ({
               top: `${safeY}%`,
               width: `${safeW}%`,
               height: `${safeH}%`,
-              padding: safeGutter,
-              background: haloColor,
+              padding: isPolyShape ? 0 : safeGutter,
+              background: isPolyShape ? 'transparent' : haloColor,
+              borderRadius: shape === 'circle' ? '50%' : undefined,
               transform: safeAngle !== 0 ? `rotate(${safeAngle}deg)` : undefined,
-              boxShadow: shadow ? '0 8px 20px rgba(0, 0, 0, 0.22)' : undefined,
+              boxShadow: !isPolyShape && shadow ? '0 8px 20px rgba(0, 0, 0, 0.22)' : undefined,
               ...(zIndex !== undefined ? { zIndex } : {}),
               ...style,
           };
+
+    const polyClip = isPolyShape ? SHAPE_CLIP_PATHS[shape] : undefined;
 
     const content = (
         <div
@@ -286,12 +400,69 @@ export const KomaInset: React.FC<KomaInsetProps> = ({
             role={label ? 'region' : undefined}
             aria-label={label}
             data-manga-inset="true"
+            data-inset-shape={shape}
             data-manga-layer="overlay"
             style={outerStyle}
         >
-            <div className={styles.insetInner} style={{ background, ...borderCssStyle }}>
-                {children}
-            </div>
+            {isPolyShape ? (
+                <div className={styles.insetPolyWrap}>
+                    {/* Paper halo backing */}
+                    <svg
+                        viewBox="0 0 100 100"
+                        preserveAspectRatio="none"
+                        className={styles.insetPolySvg}
+                        aria-hidden="true"
+                    >
+                        <polygon
+                            points={SHAPE_SVG_POLYGONS[shape]}
+                            fill={haloColor}
+                            stroke={haloColor}
+                            strokeWidth={safeGutter * 2.2}
+                            strokeLinejoin="miter"
+                            strokeMiterlimit={10}
+                        />
+                    </svg>
+                    {/* Clipped art interior */}
+                    <div
+                        className={styles.insetInner}
+                        style={{
+                            background,
+                            clipPath: polyClip,
+                            WebkitClipPath: polyClip,
+                        }}
+                    >
+                        {children}
+                    </div>
+                    {/* Crisp ink contour */}
+                    {borderStyle !== 'none' && safeBorder > 0 && (
+                        <svg
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
+                            className={styles.insetPolyStroke}
+                            aria-hidden="true"
+                        >
+                            <polygon
+                                points={SHAPE_SVG_POLYGONS[shape]}
+                                fill="none"
+                                stroke={inkColor}
+                                strokeWidth={safeBorder}
+                                strokeLinejoin="miter"
+                                strokeMiterlimit={12}
+                                strokeDasharray={
+                                    borderStyle === 'dashed'
+                                        ? `${safeBorder * 3} ${safeBorder * 2}`
+                                        : undefined
+                                }
+                                vectorEffect="non-scaling-stroke"
+                            />
+                        </svg>
+                    )}
+                </div>
+            ) : (
+                <div className={styles.insetInner} style={{ background, ...borderCssStyle }}>
+                    {children}
+                </div>
+            )}
         </div>
     );
 
@@ -302,3 +473,127 @@ export const KomaInset: React.FC<KomaInsetProps> = ({
     return content;
 };
 KomaInset.displayName = 'KomaInset';
+
+export interface KomaCutInProps {
+    /** Vertical center of the diagonal cut-in strip as a percentage of page height (`5..95`). @default 50 */
+    y?: number;
+    /** Strip thickness as a percentage of page height (`6..40`). @default 16 */
+    height?: number;
+    /** Slant angle in degrees (`-22..22`). @default -8 */
+    angle?: number;
+    /** Horizontal strip span percentage (`40..120`). @default 112 (bleeds cleanly across both edges) */
+    width?: number;
+    /** Paper halo framing above and below the ink lines (px). @default 7 */
+    haloWidth?: number;
+    /** Halo color (defaults to current page paper color). */
+    haloColor?: string;
+    /** Top/bottom ink border thickness (px). @default 4 */
+    borderWidth?: number;
+    /** Ink color (defaults to current page ink color). */
+    borderColor?: string;
+    /** Inner strip background fill. @default '#111111' */
+    background?: string;
+    /** Accessible label describing the cut-in beat. */
+    label?: string;
+    zIndex?: number;
+    className?: string;
+    style?: React.CSSProperties;
+    children?: React.ReactNode;
+}
+
+/**
+ * Dramatic diagonal cut-in band (斬撃・目元カットイン帯) slicing across an entire page
+ * or double-page spread with crisp paper halos and bold top/bottom ink borders.
+ */
+export const KomaCutIn: React.FC<KomaCutInProps> = ({
+    y = 50,
+    height = 16,
+    angle = -8,
+    width = 112,
+    haloWidth = 7,
+    haloColor,
+    borderWidth = 4,
+    borderColor,
+    background = '#111111',
+    label = 'Cut-in panel',
+    zIndex,
+    className = '',
+    style,
+    children,
+}) => {
+    const pageCtx = useMangaPageContext();
+    const safeY = clamp(y, 5, 95, 50);
+    const safeH = clamp(height, 6, 45, 16);
+    const safeW = clamp(width, 40, 125, 112);
+    const safeAngle = clamp(angle, -22, 22, -8);
+    const safeHalo = sanitizeNonNegative(haloWidth, 7);
+    const safeBorder = sanitizeNonNegative(borderWidth, 4);
+
+    const resolvedHalo = haloColor ?? pageCtx?.paperColor ?? '#ffffff';
+    const resolvedInk = borderColor ?? pageCtx?.inkColor ?? '#111111';
+    const isStacked = pageCtx?.mode === 'stack';
+
+    const stripContent = (
+        <div
+            role="region"
+            aria-label={label}
+            data-manga-cutin="true"
+            data-manga-layer="overlay"
+            className={[isStacked ? styles.cutInStacked : styles.cutInPortal, className]
+                .filter(Boolean)
+                .join(' ')}
+            style={
+                isStacked
+                    ? {
+                          paddingTop: safeHalo,
+                          paddingBottom: safeHalo,
+                          background: resolvedHalo,
+                          ...(zIndex !== undefined ? { zIndex } : {}),
+                          ...style,
+                      }
+                    : {
+                          top: `${safeY}%`,
+                          left: '50%',
+                          width: `${safeW}%`,
+                          height: `${safeH}%`,
+                          paddingTop: safeHalo,
+                          paddingBottom: safeHalo,
+                          background: resolvedHalo,
+                          transform: `translate(-50%, -50%) rotate(${safeAngle}deg)`,
+                          ...(zIndex !== undefined ? { zIndex } : {}),
+                          ...style,
+                      }
+            }
+        >
+            <div
+                className={styles.cutInInner}
+                style={{
+                    background,
+                    borderTop: `${safeBorder}px solid ${resolvedInk}`,
+                    borderBottom: `${safeBorder}px solid ${resolvedInk}`,
+                }}
+            >
+                <div
+                    className={styles.cutInCounter}
+                    style={
+                        !isStacked && safeAngle !== 0
+                            ? { transform: `rotate(${-safeAngle * 0.25}deg)` }
+                            : undefined
+                    }
+                >
+                    {children}
+                </div>
+            </div>
+        </div>
+    );
+
+    if (pageCtx && !isStacked && pageCtx.overlayHost) {
+        return createPortal(
+            <div className={styles.cutInViewportClip}>{stripContent}</div>,
+            pageCtx.overlayHost,
+        );
+    }
+
+    return stripContent;
+};
+KomaCutIn.displayName = 'KomaCutIn';

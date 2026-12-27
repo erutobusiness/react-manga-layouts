@@ -4,7 +4,9 @@ import {
     WEBTOON_SPACING_PX,
     WebtoonBeat,
     WebtoonBridge,
+    WebtoonDialogueRail,
     WebtoonLayer,
+    WebtoonStickyScene,
     WebtoonStrip,
 } from '../../index';
 
@@ -55,5 +57,33 @@ describe('Webtoon vertical-scroll system', () => {
             'art',
             'dialogue',
         ]);
+    });
+
+    it('renders S-curve alignment, WebtoonDialogueRail, WebtoonStickyScene, and beat breakout slot', () => {
+        const { container } = render(
+            <WebtoonStrip maxWidth={600}>
+                <WebtoonDialogueRail pattern="zigzag-rtl">
+                    <span>Line 1</span>
+                    <span>Line 2</span>
+                </WebtoonDialogueRail>
+                <WebtoonBeat
+                    align="right"
+                    width="medium"
+                    slantAngle={9}
+                    frame="slanted-both"
+                    breakout={<span data-testid="wt-breakout">POP</span>}
+                >
+                    Right aligned beat
+                </WebtoonBeat>
+                <WebtoonStickyScene backdrop={<div>Pinned Sky</div>}>
+                    <div>Foreground line</div>
+                </WebtoonStickyScene>
+            </WebtoonStrip>,
+        );
+
+        expect(container.querySelector('[data-webtoon-dialogue-rail="true"]')).toBeInTheDocument();
+        expect(container.querySelector('[data-webtoon-align="right"]')).toBeInTheDocument();
+        expect(container.querySelector('[data-webtoon-breakout="true"]')).toBeInTheDocument();
+        expect(container.querySelector('[data-webtoon-sticky-scene="true"]')).toBeInTheDocument();
     });
 });

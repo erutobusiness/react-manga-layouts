@@ -1,6 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { KomaBreakout, KomaFrame, KomaInset, KomaSplit, KomaTier, MangaPage } from '../../index';
+import {
+    KomaBreakout,
+    KomaCutIn,
+    KomaFrame,
+    KomaInset,
+    KomaSplit,
+    KomaTier,
+    MangaPage,
+} from '../../index';
 
 describe('MangaPage + 5-layer stack', () => {
     it('renders all 5 manga layers and preserves DOM reading order in RTL', () => {
@@ -92,5 +100,36 @@ describe('MangaPage + 5-layer stack', () => {
 
         const panels = Array.from(container.querySelectorAll('[data-koma-panel="true"]'));
         expect(panels.map((p) => p.getAttribute('data-koma-id'))).toEqual(['r', 'l']);
+    });
+
+    it('renders half-clipped breakouts with SVG dilation filter, KomaCutIn, multi-shape KomaInset, fade masks, and manuscript guides', () => {
+        const { container } = render(
+            <MangaPage format="spread-b5" readingDirection="rtl" spineShadow showManuscriptGuides>
+                <KomaTier columns={[1, 1]} dividerAngles={[8]}>
+                    <KomaFrame id="p1" borderStyle="pen" safeContent>
+                        <KomaBreakout escapeEdges={['top']} whiteBacking backingSize={6}>
+                            <span data-testid="half-clip-hero">HERO</span>
+                        </KomaBreakout>
+                    </KomaFrame>
+                    <KomaFrame id="p2" borderStyle="fade">
+                        <span>Flashback</span>
+                    </KomaFrame>
+                </KomaTier>
+                <KomaCutIn y={52} height={12} angle={-6}>
+                    <span data-testid="cutin-text">EYES</span>
+                </KomaCutIn>
+                <KomaInset x={10} y={10} width={22} height={22} shape="diamond">
+                    <span data-testid="diamond-inset">FLASH</span>
+                </KomaInset>
+            </MangaPage>,
+        );
+
+        expect(container.querySelector('[data-manga-layer="guides"]')).toBeInTheDocument();
+        expect(container.querySelector('[data-manga-layer="spine"]')).toBeInTheDocument();
+        expect(container.querySelector('[data-manga-half-clip="true"]')).toBeInTheDocument();
+        expect(container.querySelector('feMorphology[operator="dilate"]')).toBeInTheDocument();
+        expect(container.querySelector('[data-manga-cutin="true"]')).toBeInTheDocument();
+        expect(container.querySelector('[data-inset-shape="diamond"]')).toBeInTheDocument();
+        expect(container.querySelector('mask')).toBeInTheDocument();
     });
 });

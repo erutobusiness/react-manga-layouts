@@ -19,6 +19,7 @@ import { PAPER_FORMATS, parseAspectRatio, resolvePageMargin } from './formats';
 import {
     add,
     clipPolygonByHalfPlanes,
+    computeInscribedRect,
     insetPolygon,
     polygonArea,
     polygonBounds,
@@ -54,16 +55,14 @@ interface LeafRecord {
 
 const ALL_EDGES: readonly PhysicalEdge[] = ['top', 'bottom', 'left', 'right'];
 
-function resolveBleedEdges(
-    bleed: BleedSpec | undefined,
-    outerEdges: Set<PhysicalEdge>,
+export function mapLogicalEdges(
+    spec: BleedSpec | undefined,
     readingDirection: ReadingDirection,
     pageSide: PageSide,
 ): PhysicalEdge[] {
-    if (!bleed) return [];
-
+    if (!spec) return [];
     const requested: LogicalBleedEdge[] =
-        bleed === true ? ['all'] : typeof bleed === 'string' ? [bleed] : [...bleed];
+        spec === true ? ['all'] : typeof spec === 'string' ? [spec] : [...spec];
 
     const resolved = new Set<PhysicalEdge>();
 
@@ -93,13 +92,21 @@ function resolveBleedEdges(
 
     for (const token of requested) {
         for (const physical of mapLogical(token)) {
-            if (outerEdges.has(physical)) {
-                resolved.add(physical);
-            }
+            resolved.add(physical);
         }
     }
 
     return ALL_EDGES.filter((edge) => resolved.has(edge));
+}
+
+function resolveBleedEdges(
+    bleed: BleedSpec | undefined,
+    outerEdges: Set<PhysicalEdge>,
+    readingDirection: ReadingDirection,
+    pageSide: PageSide,
+): PhysicalEdge[] {
+    const mapped = mapLogicalEdges(bleed, readingDirection, pageSide);
+    return mapped.filter((edge) => outerEdges.has(edge));
 }
 
 function collectPanelIds(node: LayoutNode): string[] {
@@ -124,7 +131,6 @@ function buildDividerGeometry(
             x: bounds.x + bounds.width / 2,
             y: bounds.y + positionOffset,
         };
-        // Normal points downward (from upper tier to lower tier)
         const normal: Point = {
             x: -Math.sin(rad),
             y: Math.cos(rad),
@@ -132,13 +138,11 @@ function buildDividerGeometry(
         return { anchor, normal };
     }
 
-    // Horizontal split: separate columns in reading order
     const isRtl = readingDirection === 'rtl';
     const anchor: Point = {
         x: isRtl ? bounds.x + bounds.width - positionOffset : bounds.x + positionOffset,
         y: bounds.y + bounds.height / 2,
     };
-    // Normal points from `before` panel toward `after` panel in reading direction
     const normal: Point = isRtl
         ? { x: -Math.cos(rad), y: -Math.sin(rad) }
         : { x: Math.cos(rad), y: Math.sin(rad) };
@@ -255,7 +259,6 @@ function traverseNode(
         clamp(split.angles?.[i] ?? 0, -ctx.maxAngle, ctx.maxAngle, 0),
     );
 
-    // Dampen requested slant angles automatically if any slice would collapse or cross
     let appliedAngles = requestedAngles;
     let evaluation = evaluateSplitSlices(
         currentPoly,
@@ -286,7 +289,6 @@ function traverseNode(
         }
     }
 
-    // Record divider geometry for visual QA & geometric contracts
     const splitId = split.id ?? `split-${++ctx.splitCounter}`;
     for (let i = 0; i < k - 1; i += 1) {
         const div = evaluation.dividerGeoms[i];
@@ -311,11 +313,9 @@ function traverseNode(
             if (i > 0) childOuter.delete('top');
             if (i < k - 1) childOuter.delete('bottom');
         } else if (isRtl) {
-            // RTL: child 0 touches right outer edge; child k-1 touches left outer edge
             if (i > 0) childOuter.delete('right');
             if (i < k - 1) childOuter.delete('left');
         } else {
-            // LTR: child 0 touches left outer edge; child k-1 touches right outer edge
             if (i > 0) childOuter.delete('left');
             if (i < k - 1) childOuter.delete('right');
         }
@@ -326,8 +326,8 @@ function traverseNode(
 }
 
 /**
- * Computes exact manga panel polygons, local/page clip-paths, bleed-adjusted trim edges,
- * reading order, and synchronized SVG border paths from a recursive BSP layout tree.
+ * Computes exact manga panel polygons, inscribed safe content rectangles, half-clip breakout planes,
+ * bleed-adjusted trim edges, reading order, and synchronized SVG border paths from a recursive BSP tree.
  */
 export function computePageLayout(
     root: LayoutNode,
@@ -336,12 +336,17 @@ export function computePageLayout(
     const format = options.format ?? 'b5';
     const formatSpec = PAPER_FORMATS[format] ?? PAPER_FORMATS.b5;
     const aspectRatio = parseAspectRatio(options.aspectRatio, format);
-    const referenceWidth = sanitizePositive(options.referenceWidth, 120, 600);
+    const referenceWidth = sanitizePositive(
+        options.referenceWidth,
+        120,
+        formatSpec.defaultReferenceWidth,
+    );
     const pageWidth = referenceWidth;
     const pageHeight = pageWidth / aspectRatio;
 
     const readingDirection: ReadingDirection = options.readingDirection ?? 'rtl';
-    const pageSide: PageSide = options.pageSide ?? 'single';
+    const pageSide: PageSide =
+        options.pageSide ?? (formatSpec.isUnifiedSpread ? 'spread' : 'single');
     const rowGutter = sanitizeNonNegative(options.rowGutter, formatSpec.defaultRowGutter);
     const columnGutter = sanitizeNonNegative(options.columnGutter, formatSpec.defaultColumnGutter);
     const borderWidth = sanitizeNonNegative(options.borderWidth, 3);
@@ -350,7 +355,8 @@ export function computePageLayout(
 
     const margin = resolvePageMargin(
         options.margin,
-        formatSpec.defaultMargin,
+        formatSpec.defaultMarginX ?? formatSpec.defaultMargin,
+        formatSpec.defaultMarginY ?? formatSpec.defaultMargin,
         pageSide,
         readingDirection,
     );
@@ -366,6 +372,16 @@ export function computePageLayout(
         width: Math.max(40, pageWidth - safeMarginLeft - safeMarginRight),
         height: Math.max(40, pageHeight - safeMarginTop - safeMarginBottom),
     };
+
+    const spineZone: Rect | undefined =
+        pageSide === 'spread' || formatSpec.isUnifiedSpread
+            ? {
+                  x: pageWidth * 0.47,
+                  y: 0,
+                  width: pageWidth * 0.06,
+                  height: pageHeight,
+              }
+            : undefined;
 
     const ctx: TraversalContext = {
         pageWidth,
@@ -395,9 +411,11 @@ export function computePageLayout(
             readingDirection,
             pageSide,
         );
+        const explicitOpenEdges = mapLogicalEdges(leaf.node.openEdges, readingDirection, pageSide);
+        const openEdges = ALL_EDGES.filter(
+            (e) => bleedEdges.includes(e) || explicitOpenEdges.includes(e),
+        );
 
-        // Expand initial rectangle to trim edges only on active bleed sides,
-        // then replay internal divider half-planes so slanted gutters extend seamlessly.
         const startX = bleedEdges.includes('left') ? 0 : liveArea.x;
         const startY = bleedEdges.includes('top') ? 0 : liveArea.y;
         const endX = bleedEdges.includes('right') ? pageWidth : liveArea.x + liveArea.width;
@@ -420,8 +438,11 @@ export function computePageLayout(
         };
         const centroid = polygonCentroid(finalPoly);
         const area = polygonArea(finalPoly);
+        const { rect: safeRect, paddingPercent: safePaddingPercent } = computeInscribedRect(
+            finalPoly,
+            bounds,
+        );
 
-        // Pick a guaranteed interior top-right anchor for reading-order badges even on acute slants
         const minSide = Math.min(bounds.width, bounds.height);
         const safeInset = Math.min(20, Math.max(8, minSide * 0.18));
         const innerSafePoly = insetPolygon(finalPoly, safeInset);
@@ -450,6 +471,7 @@ export function computePageLayout(
             panelId: leaf.node.id,
             polygon: finalPoly,
             bleedEdges,
+            openEdges: explicitOpenEdges,
             pageWidth,
             pageHeight,
             borderStyle: panelBorderStyle,
@@ -464,11 +486,15 @@ export function computePageLayout(
             bounds,
             boundsPercent,
             centroid,
+            safeRect,
+            safePaddingPercent,
             badgeAnchorPercent,
             area,
             clipPathLocal: polygonToClipPath(finalPoly, bounds),
             clipPathPage: polygonToClipPath(finalPoly, pageRect),
             bleedEdges,
+            openEdges,
+            clippingPlanes: leaf.planes,
             borderStyle: panelBorderStyle,
             borderWidth: panelBorderWidth,
             borderColor: panelBorderColor,
@@ -487,6 +513,7 @@ export function computePageLayout(
         readingDirection,
         pageSide,
         liveArea,
+        spineZone,
         rowGutter,
         columnGutter,
         panels,

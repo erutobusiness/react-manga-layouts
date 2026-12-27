@@ -1,6 +1,6 @@
 # react-manga-layouts
 
-> Zero-dependency React layout engine for Japanese manga panel grids, slanted uniform gutters, full-bleed double-page spreads, 5-layer breakouts, Guided View, and vertical-scroll Webtoons.
+> Zero-dependency React layout engine for commercial Japanese manga pages, continuous spine-crossing spreads, G-pen/shattered/fade ink frames, half-clipped breakouts with SVG white backing, diagonal cut-ins, Guided View, and vertical-scroll Webtoons.
 
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/erutobusiness/react-manga-layouts/blob/main/LICENSE)
 [![CI](https://github.com/erutobusiness/react-manga-layouts/actions/workflows/ci.yml/badge.svg)](https://github.com/erutobusiness/react-manga-layouts/actions/workflows/ci.yml)
@@ -19,24 +19,25 @@ Both packages have **zero runtime dependencies** on each other and combine clean
 ## Highlights
 
 - **Zero runtime dependencies** (React 17 / 18 / 19 peer dependency only; plus a React-free `react-manga-layouts/core` geometry entry)
-- **Authentic Japanese manga grammar**: right-to-left (`rtl`) reading order with strict DOM-order alignment (safe for screen readers, keyboard focus, and mobile stacking), wider tier gutters than column gutters (`rowGutter: 18` / `columnGutter: 8` defaults), recursive BSP irregular splits, and exact normal-offset slanted gutters
-- **Five-layer stacking model**: `paper` -> clipped `art` -> synchronized SVG `border` (6 ink styles, automatic bleed-edge omission) -> `breakout` portal (with CLIP STUDIO PAINT-style `whiteBacking` border masking) -> `overlay` (dialogue & floating `<KomaInset>` inset panels)
-- **Page spreads & 4 responsive reading modes**: desktop double-page `<MangaSpread>` with center spine shadow and automatic `bleed="gutter"` resolution, single-page paged/scroll fallback, mobile `stack` mode preserving reading order, and smooth zoom/pan `<GuidedReader>` (`useKomaReader`)
-- **Vertical-scroll Webtoon engine**: `<WebtoonStrip>`, `<WebtoonBeat>`, `<WebtoonLayer>`, and `<WebtoonBridge>` with proportional "ma" pacing presets (`tight` to `cliffhanger`), inter-panel color gradient transitions, vertical gutter monologues, and Baseline 2026 CSS Scroll-Driven Animations (`animation-timeline: view()` / `scroll()`) with automatic `prefers-reduced-motion` fallback
+- **Authentic Japanese commercial manga grammar**: right-to-left (`rtl`) reading order aligned with DOM order, asymmetrical tier vs. column gutters (`rowGutter: 18` / `columnGutter: 8`), recursive diagonal BSP splits with exact normal-offset gutters, computed inscribed safe content rectangles (`safeContent` + `--koma-safe-*`), 11 paper formats including `b4-commercial` and unified 2-page `spread-b5`, plus toggleable commercial manuscript guides (`showManuscriptGuides` inner frame, tombo crosses, spine safety zone)
+- **9 procedural ink frame styles & open edges**: `solid`, `pen` (hand-ruled G-pen corner overshoot), `double`, `dashed`, `rounded`, `rough`, `shattered` (impact fracture cracks), `fade` (SVG feathered flashback mask), and `none`, plus arbitrary `openEdges` and automatic bleed-edge omission
+- **CLIP STUDIO PAINT-inspired 5-layer breakouts, cut-ins & multi-shape insets**: `<KomaBreakout>` supports **half-clipped breakouts** (`escapeEdges={['top']}` — head/weapon pierces top border while torso clips cleanly at bottom) and smooth circular SVG `<feMorphology>` dilation `whiteBacking`; `<KomaCutIn>` slices full-width diagonal eye/action strips; `<KomaInset>` supports `rect`, `slant`, `circle`, `diamond`, `hexagon`, and `jagged` silhouettes
+- **Spreads & 4 responsive reading modes**: both 2-page `<MangaSpread>` and continuous unified `spread-b5` canvases with realistic binding spine shading, single-page fallback, reading-order-preserving mobile `stack` mode, and smooth zoom/pan `<GuidedReader>` (`useKomaReader`)
+- **Hit-Webtoon vertical-scroll engine**: `<WebtoonStrip>`, `<WebtoonBeat>` (S-curve `left`/`right` alignment, `overlap`, angle-synced diagonal cuts, unclipped `breakout` slot, proportional "ma" pacing `none`..`cliffhanger`, inter-panel gradient transitions), `<WebtoonLayer>` (5-depth CSS Scroll-Driven parallax), `<WebtoonBridge>`, `<WebtoonDialogueRail>` (zigzag S-curve bubbles), and `<WebtoonStickyScene>` (pinned `position: sticky` scrollytelling)
 - **SSR & Next.js App Router ready**: `"use client"` UI entry, React-free pure TypeScript `./core` subpath, `React.useId()`, and guarded browser APIs
-- **3-Tier Automated Visual QA**: Vitest geometric invariant contracts, real headless Chromium DOM/SVG/mobile-stack/Webtoon audits, and 2× close-up contact sheets
+- **3-Tier Automated Visual QA**: Vitest geometric invariant contracts, real headless Chromium DOM/SVG/half-clip/spread/Webtoon audits, and 2× close-up contact sheets
 
 ## Component, Hook & Core Catalog
 
 | Category | Exports | Description |
 | --- | --- | --- |
-| **Page & Panels** | `MangaPage`, `KomaTier`, `KomaSplit`, `KomaFrame` | Recursive diagonal BSP page grid, 8 paper format presets (`b5`, `a4`, `tankobon`, `yonkoma`, etc.), 6 SVG border styles (`solid`, `none`, `double`, `dashed`, `rounded`, `rough`), logical `bleed` edges, and `page`/`stack`/`auto` responsiveness |
-| **Breakout & Inset Layers** | `KomaBreakout`, `KomaInset` | Portal characters/weapons out of panel `clip-path` with optional `whiteBacking` ink masking, place dialogue on the topmost layer, and float inset panels (重ねコマ) with crisp paper halos |
-| **Double-Page Spreads** | `MangaSpread` | RTL/LTR 2-page spreads, center spine shadow, automatic `gutter`/`outer` bleed mapping, spread-spanning overlays, and `spread`/`single`/`stack`/`auto` responsive switching |
+| **Page & Panels** | `MangaPage`, `KomaTier`, `KomaSplit`, `KomaFrame` | Recursive diagonal BSP page grid, 11 paper formats (incl. `b4-commercial` & unified `spread-b5`), 9 SVG border styles, `openEdges`, `safeContent`, commercial tombo guides, and `page`/`stack`/`auto` responsiveness |
+| **Breakout, Cut-In & Inset** | `KomaBreakout`, `KomaInset`, `KomaCutIn` | Half-clipped & full breakout portals with SVG dilation `whiteBacking`, 6-shape floating inset panels (重ねコマ), and full-width diagonal cut-in strips |
+| **Double-Page Spreads** | `MangaSpread` | RTL/LTR 2-page spreads, spine fold shading, automatic `gutter`/`outer` bleed mapping, spread-spanning overlays, and `spread`/`single`/`stack`/`auto` responsive switching |
 | **Guided Reading** | `GuidedReader`, `useKomaReader`, `computePanelFocusTransform` | Smooth zoom-and-pan panel-by-panel reading with spotlight dimming and RTL/LTR keyboard controls |
-| **Templates & Presets** | `MangaTemplate`, `MANGA_PRESETS`, `SPREAD_PRESETS` | 7 ready-to-use Japanese manga templates (`yonkoma`, `classicThreeTier`, `actionDiagonal`, `dramaticClimax`, `nestedIrregular`, `flashbackNoir`, `shojoOpen`) plus JSON-driven rendering |
-| **Vertical Webtoon** | `WebtoonStrip`, `WebtoonBeat`, `WebtoonLayer`, `WebtoonBridge` | Vertical rhythm spacing (`none`..`cliffhanger`), slanted/bleed frames, inter-panel gradient transitions, 5-depth Scroll-Driven parallax layers, and gutter-spanning vertical/horizontal bridges |
-| **Pure Geometry Core (`react-manga-layouts/core`)** | `computePageLayout`, `PAPER_FORMATS`, `generatePanelBorderPaths`, `insetPolygon`, `measureNormalGutter` | Framework-agnostic deterministic polygon engine for custom renderers, SSR, or export pipelines |
+| **Templates & Presets** | `MangaTemplate`, `MANGA_PRESETS`, `SPREAD_PRESETS` | 8 commercial Japanese manga templates (including `unifiedSpreadBattle`) plus JSON-driven rendering |
+| **Vertical Webtoon** | `WebtoonStrip`, `WebtoonBeat`, `WebtoonLayer`, `WebtoonBridge`, `WebtoonStickyScene`, `WebtoonDialogueRail` | S-curve alignment, zigzag gutter dialogue, angle-synced diagonal cuts, sticky scrollytelling scenes, breakouts, and Baseline 2026 CSS Scroll-Driven Animations |
+| **Pure Core (`react-manga-layouts/core`)** | `computePageLayout`, `computeInscribedRect`, `computeBreakoutClipPathPage`, `PAPER_FORMATS`, `generatePanelBorderPaths`, `measureNormalGutter` | Framework-agnostic deterministic polygon engine for custom renderers, SSR, or export pipelines |
 
 ## Installation
 

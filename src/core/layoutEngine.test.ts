@@ -3,10 +3,12 @@ import contracts from '../../visual-qa/contracts.json';
 import {
     MANGA_PRESETS,
     SPREAD_PRESETS,
+    computeBreakoutClipPathPage,
     computePageLayout,
     isConvexPolygon,
     isSelfIntersecting,
     measureNormalGutter,
+    pointInConvexPolygon,
     type LayoutNode,
 } from './index';
 
@@ -297,5 +299,84 @@ describe('core geometry engine — Tier 1 contracts', () => {
         expect(left.pageSide).toBe('left');
         expect(right.panels.length).toBeGreaterThan(0);
         expect(left.panels.length).toBeGreaterThan(0);
+    });
+
+    it('guarantees all 4 corners of safeRect lie strictly inside slanted panel polygons', () => {
+        for (const preset of Object.values(MANGA_PRESETS)) {
+            const layout = computePageLayout(preset.layout, preset.options);
+            for (const panel of layout.panels) {
+                const r = panel.safeRect;
+                expect(r.width).toBeGreaterThan(10);
+                expect(r.height).toBeGreaterThan(10);
+                const corners = [
+                    { x: r.x, y: r.y },
+                    { x: r.x + r.width, y: r.y },
+                    { x: r.x + r.width, y: r.y + r.height },
+                    { x: r.x, y: r.y + r.height },
+                ];
+                for (const c of corners) {
+                    expect(pointInConvexPolygon(c, panel.polygon, 0.5)).toBe(true);
+                }
+            }
+        }
+    });
+
+    it('supports pen, shattered, fade border styles and arbitrary openEdges', () => {
+        const tree: LayoutNode = {
+            type: 'split',
+            direction: 'horizontal',
+            children: [
+                { type: 'panel', id: 'pen-p', borderStyle: 'pen' },
+                { type: 'panel', id: 'shatter-p', borderStyle: 'shattered' },
+                { type: 'panel', id: 'fade-p', borderStyle: 'fade' },
+                { type: 'panel', id: 'open-p', openEdges: ['end', 'bottom'] },
+            ],
+        };
+        const layout = computePageLayout(tree, { readingDirection: 'rtl' });
+        const byId = new Map(layout.panels.map((p) => [p.id, p]));
+
+        // Pen draws 4 individually ruled overshoot strokes
+        expect(byId.get('pen-p')!.borderPaths.length).toBe(4);
+        // Shattered draws main fractured outline + inward crack spurs
+        expect(byId.get('shatter-p')!.borderPaths.length).toBeGreaterThanOrEqual(4);
+        // Fade omits ink stroke paths and relies on SVG feather mask
+        expect(byId.get('fade-p')!.borderPaths.length).toBe(0);
+        // Open edges omit end (left in RTL) and bottom
+        expect(byId.get('open-p')!.openEdges).toEqual(['bottom', 'left']);
+        expect(byId.get('open-p')!.borderPaths[0].endsWith('Z')).toBe(false);
+    });
+
+    it('generates half-clipped breakout polygons that open only on escapeEdges', () => {
+        const layout = computePageLayout(MANGA_PRESETS.actionDiagonal.layout, {
+            format: 'b5',
+            readingDirection: 'rtl',
+        });
+        const panel = layout.panels[2];
+        const halfClip = computeBreakoutClipPathPage(panel.polygon, layout.width, layout.height, [
+            'top',
+        ]);
+        expect(halfClip.startsWith('polygon(')).toBe(true);
+        // Escaping top produces negative Y coordinates (< 0%) while bottom stays bounded
+        expect(halfClip).toContain('-');
+
+        const fullEscape = computeBreakoutClipPathPage(panel.polygon, layout.width, layout.height, [
+            'top',
+            'bottom',
+            'left',
+            'right',
+        ]);
+        expect(fullEscape).toBe('none');
+    });
+
+    it('computes unified 2-page spread spineZone and continuous spine-crossing panels', () => {
+        const preset = MANGA_PRESETS.unifiedSpreadBattle;
+        const layout = computePageLayout(preset.layout, preset.options);
+        expect(layout.pageSide).toBe('spread');
+        expect(layout.width).toBe(1200);
+        expect(layout.spineZone).toBeDefined();
+        const hero = layout.panels.find((p) => p.id === 'heroSpread')!;
+        // Hero panel physically crosses the center spine (x = 600)
+        expect(hero.bounds.x).toBeLessThan(600);
+        expect(hero.bounds.x + hero.bounds.width).toBeGreaterThan(600);
     });
 });

@@ -1,6 +1,6 @@
 # react-manga-layouts
 
-> Zero-dependency React layout engine for Japanese manga panel grids, slanted uniform gutters, full-bleed double-page spreads, 5-layer breakouts, Guided View, and vertical-scroll Webtoons.
+> Zero-dependency React layout engine for commercial Japanese manga pages, continuous spine-crossing spreads, G-pen/shattered/fade ink frames, half-clipped breakouts with SVG white backing, diagonal cut-ins, Guided View, and vertical-scroll Webtoons.
 
 ## Install
 ```bash
@@ -12,22 +12,22 @@ import 'react-manga-layouts/style.css';
 ```
 
 ## Sibling Package Boundary
-- Use `react-manga-layouts` for panel layout, diagonal gutters, reading order (`rtl`/`ltr`), spreads, full-bleed trim extensions, breakout/inset layers, Guided View, and Webtoon vertical scrolling.
-- Use `react-manga-effects` for speech bubbles, speed lines, manpu emotion marks, onomatopoeia, screentones, and scene transitions.
-- Neither package depends on the other; place `react-manga-effects` components inside `<KomaFrame>` (art layer) or `<KomaBreakout layer="dialogue">` (topmost overlay layer).
+- Use `react-manga-layouts` for panel geometry, slanted equal-width gutters, reading order (`rtl`/`ltr`), full-bleed trim extensions, unified double-page spreads, half-clipped breakouts, cut-ins, multi-shape inset panels, Guided View, and vertical-scroll Webtoons.
+- Use `react-manga-effects` for speech bubbles, speed/concentration lines, manpu emotion marks, onomatopoeia, screentones, and transitions.
+- Zero runtime dependency between the two packages.
 
 ## Exports
-- **Page & Spread**: `MangaPage`, `MangaSpread`, `KomaTier`, `KomaSplit`, `KomaFrame`, `KomaBreakout`, `KomaInset`, `MangaTemplate`
+- **Page & Spread**: `MangaPage`, `MangaSpread`, `KomaTier`, `KomaSplit`, `KomaFrame`, `KomaBreakout`, `KomaInset`, `KomaCutIn`, `MangaTemplate`
 - **Guided Reading**: `GuidedReader`, `useKomaReader`, `computePanelFocusTransform`
-- **Webtoon**: `WebtoonStrip`, `WebtoonBeat`, `WebtoonLayer`, `WebtoonBridge`, `WEBTOON_SPACING_PX`
-- **Pure Core (`react-manga-layouts/core`)**: `computePageLayout`, `PAPER_FORMATS`, `MANGA_PRESETS`, `SPREAD_PRESETS`, `generatePanelBorderPaths`, `measureNormalGutter`
+- **Webtoon**: `WebtoonStrip`, `WebtoonBeat`, `WebtoonLayer`, `WebtoonBridge`, `WebtoonStickyScene`, `WebtoonDialogueRail`, `WEBTOON_SPACING_PX`
+- **Pure Core (`react-manga-layouts/core`)**: `computePageLayout`, `computeInscribedRect`, `computeBreakoutClipPathPage`, `PAPER_FORMATS`, `MANGA_PRESETS`, `SPREAD_PRESETS`, `generatePanelBorderPaths`, `measureNormalGutter`
 
 ## Key Rules for Code Generation
-1. Always author `<KomaFrame>` children in **logical reading order (`1..N`)**. In `readingDirection="rtl"` (default), the first child of a horizontal tier renders on the right automatically while preserving DOM reading order for accessibility and mobile stacking.
-2. Japanese manga gutters default to wider `rowGutter` (18) than `columnGutter` (8) to guide horizontal-then-downward Z-flow.
-3. Put characters/weapons that cross panel ink borders inside `<KomaBreakout layer="breakout" whiteBacking>` and speech bubbles/SFX inside `<KomaBreakout layer="dialogue">`.
-4. Use `bleed={['top', 'start', 'end']}` (or `'gutter'` / `'outer'` inside `<MangaSpread>`) to extend panels flush to trim edges and automatically omit outer trim ink lines.
-5. For vertical Webtoons, control emotional rhythm with `<WebtoonBeat spacing="tight | normal | pause | scene | cliffhanger" reveal="fade-up | zoom-in | clip-wipe" transition={{ from, to }}>`.
+1. Always author `<KomaFrame>` children in **logical reading order (`1..N`)**. In `readingDirection="rtl"` (default), panel 1 renders on the right automatically while preserving DOM order for accessibility and mobile stacking.
+2. For commercial manga half-clipped character breakouts (head/weapon pierces top border while torso clips cleanly at bottom border), use `<KomaBreakout escapeEdges={['top']} whiteBacking>` (uses smooth SVG `<feMorphology>` dilation white backing).
+3. Use `format="spread-b5" spineShadow` on `<MangaPage>` for true Shonen Jump-style continuous 2-page spreads with diagonal cuts crossing the center spine; enable `showManuscriptGuides` to inspect inner frames, tombo registration marks, and spine safety zones.
+4. Nine panel border styles are built in: `solid`, `pen` (hand-ruled G-pen corner overshoot), `double`, `dashed`, `rounded`, `rough`, `shattered`, `fade` (SVG feathered flashback mask), and `none`, plus arbitrary `openEdges`.
+5. For Webtoons, alternate `<WebtoonBeat align="right" width="medium">` and `align="left"` for S-curve eye-flow, use `<WebtoonDialogueRail pattern="zigzag-rtl">` for gutter dialogue, and `<WebtoonStickyScene>` for pinned scrollytelling scenes.
 
 ## Full Reference
 - [llms-full.txt](./llms-full.txt): Complete API props, JSON layout schema, presets, and composition recipes.

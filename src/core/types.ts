@@ -10,10 +10,33 @@ export interface Rect {
     height: number;
 }
 
+export interface EdgeInsets {
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
+}
+
+export interface HalfPlaneSpec {
+    anchor: Point;
+    normal: Point;
+    keepPositive: boolean;
+}
+
 export type ReadingDirection = 'rtl' | 'ltr';
 
 export type PaperFormat =
-    'b5' | 'a4' | 'a5' | 'tankobon' | 'shiroku' | 'yonkoma' | 'square' | 'wide';
+    | 'b5'
+    | 'b4-commercial'
+    | 'a4'
+    | 'a5'
+    | 'tankobon'
+    | 'shiroku'
+    | 'yonkoma'
+    | 'square'
+    | 'wide'
+    | 'spread-b5'
+    | 'spread-tankobon';
 
 export type PaperTheme = 'white' | 'dark' | 'cream' | 'transparent';
 
@@ -24,11 +47,12 @@ export type LogicalBleedEdge =
 
 export type BleedSpec = boolean | LogicalBleedEdge | readonly LogicalBleedEdge[];
 
-export type PanelBorderStyle = 'solid' | 'none' | 'double' | 'dashed' | 'rounded' | 'rough';
+export type PanelBorderStyle =
+    'solid' | 'pen' | 'none' | 'double' | 'dashed' | 'rounded' | 'rough' | 'shattered' | 'fade';
 
 export type SplitDirection = 'vertical' | 'horizontal';
 
-export type PageSide = 'single' | 'right' | 'left';
+export type PageSide = 'single' | 'right' | 'left' | 'spread';
 
 export interface PageMarginObject {
     top?: number;
@@ -47,7 +71,10 @@ export interface PanelNode {
     type: 'panel';
     id: string;
     ratio?: number;
+    /** Extend panel flush to the page trim edge(s) and omit outer trim borders. */
     bleed?: BleedSpec;
+    /** Omit ink borders on specific edges even without bleeding to page trim (open/frameless edge). */
+    openEdges?: BleedSpec;
     borderStyle?: PanelBorderStyle;
     borderWidth?: number;
     borderColor?: string;
@@ -80,7 +107,7 @@ export interface PageLayoutOptions {
     format?: PaperFormat;
     /** Explicit width / height aspect ratio number or `'w / h'` string (overrides `format`). */
     aspectRatio?: number | string;
-    /** Reference width in isotropic coordinate units. @default 600 */
+    /** Reference width in isotropic coordinate units. @default 600 (or 1200 for unified spread formats) */
     referenceWidth?: number;
     /** Logical reading direction (`rtl` for Japanese manga, `ltr` for Western comics). @default 'rtl' */
     readingDirection?: ReadingDirection;
@@ -119,12 +146,19 @@ export interface ComputedPanel {
     bounds: Rect;
     boundsPercent: Rect;
     centroid: Point;
-    /** Safe interior top-right anchor point (page %) guaranteed inside even slanted panels */
+    /** Largest axis-aligned safe content rectangle strictly inside the panel polygon (page units). */
+    safeRect: Rect;
+    /** Safe padding insets (0..50%) relative to `bounds` so content never gets clipped by slanted corners. */
+    safePaddingPercent: EdgeInsets;
+    /** Safe interior top-right anchor point (page %) guaranteed inside even slanted panels. */
     badgeAnchorPercent: Point;
     area: number;
     clipPathLocal: string;
     clipPathPage: string;
     bleedEdges: readonly PhysicalEdge[];
+    openEdges: readonly PhysicalEdge[];
+    /** Exact clipping planes that formed this panel (used for half-clipped breakouts). */
+    clippingPlanes: readonly HalfPlaneSpec[];
     borderStyle: PanelBorderStyle;
     borderWidth: number;
     borderColor: string;
@@ -142,6 +176,8 @@ export interface ComputedPageLayout {
     readingDirection: ReadingDirection;
     pageSide: PageSide;
     liveArea: Rect;
+    /** Safe binding spine zone in page coordinates when rendering a unified double-page spread. */
+    spineZone?: Rect;
     rowGutter: number;
     columnGutter: number;
     panels: readonly ComputedPanel[];

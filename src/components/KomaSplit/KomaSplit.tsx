@@ -19,7 +19,6 @@ export interface KomaSplitProps {
 
 /**
  * Declarative recursive BSP split node used inside `<MangaPage>`.
- * Supports arbitrary nesting (e.g., tall right hero panel paired with stacked left panels).
  */
 export const KomaSplit: React.FC<KomaSplitProps> = ({ children }) => <>{children}</>;
 KomaSplit.displayName = 'KomaSplit';
@@ -44,7 +43,6 @@ export interface KomaTierProps {
 
 /**
  * Ergonomic horizontal manga tier (段) wrapper.
- * Automatically arranges child `<KomaFrame>` or nested `<KomaSplit>` elements in reading order (`rtl` or `ltr`).
  */
 export const KomaTier: React.FC<KomaTierProps> = ({ children }) => <>{children}</>;
 KomaTier.displayName = 'KomaTier';
@@ -56,7 +54,9 @@ export interface KomaFrameProps {
     ratio?: number;
     /** Extend panel flush to the page trim edge(s), omitting outer trim ink borders. */
     bleed?: BleedSpec;
-    /** Panel ink frame style. @default 'solid' */
+    /** Omit ink borders on specific edges even without bleeding to page trim (open/frameless edge). */
+    openEdges?: BleedSpec;
+    /** Panel ink frame style (`solid`, `pen`, `double`, `dashed`, `rounded`, `rough`, `shattered`, `fade`, `none`). @default 'solid' */
     borderStyle?: PanelBorderStyle;
     /** Override border stroke width. */
     borderWidth?: number;
@@ -68,6 +68,12 @@ export interface KomaFrameProps {
     background?: string;
     /** Optional paper theme override for dark flashback cells. */
     paperTheme?: PaperTheme;
+    /**
+     * Automatically pads inner content to the panel's computed inscribed safe rectangle
+     * so text and UI never get clipped by slanted corners.
+     * @default false
+     */
+    safeContent?: boolean;
     /** Accessible label describing this panel (used by screen readers and GuidedReader). */
     label?: string;
     /** Additional className applied to the panel art container. */

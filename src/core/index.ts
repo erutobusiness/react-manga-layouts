@@ -1,4 +1,4 @@
-export { computePageLayout } from './layoutEngine';
+export { computePageLayout, mapLogicalEdges } from './layoutEngine';
 export {
     PAPER_FORMATS,
     parseAspectRatio,
@@ -12,6 +12,8 @@ export {
     cleanPolygon,
     clipPolygonByHalfPlane,
     clipPolygonByHalfPlanes,
+    computeBreakoutClipPathPage,
+    computeInscribedRect,
     distance,
     dot,
     ensureClockwise,
@@ -22,6 +24,7 @@ export {
     length,
     measureNormalGutter,
     normalize,
+    pointInConvexPolygon,
     polygonArea,
     polygonBounds,
     polygonCentroid,
@@ -45,6 +48,8 @@ export type {
     ComputedPageLayout,
     ComputedPanel,
     DividerRecord,
+    EdgeInsets,
+    HalfPlaneSpec,
     LayoutNode,
     LogicalBleedEdge,
     PageLayoutOptions,

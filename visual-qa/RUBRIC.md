@@ -13,8 +13,10 @@ Verified in Vitest (`src/core/layoutEngine.test.ts`):
 | **Convexity & non-intersection** | Every computed panel polygon is strictly convex, non-self-intersecting, and `area >= 40` even under extreme or NaN angles | Collapsed triangles or crossed X-shaped panels |
 | **RTL / LTR reading order** | DOM array order always equals `readingOrder = 1..N`; RTL horizontal centroids descend right-to-left while LTR ascend left-to-right | Broken Japanese reading flow or flipped mobile stacking |
 | **Full-bleed trim reach** | Active bleed edges extend flush to `0`, `width`, or `height` (`<= 0.5px`) and omit outer trim ink lines | Unintended gaps at trim lines or boxed-in bleed edges |
-| **Spread gutter/outer mapping** | `bleed="gutter"` reaches left edge on right page and right edge on left page | Misaligned spine bleeds in double-page spreads |
-| **Deterministic borders** | `solid`, `none`, `double`, `dashed`, `rounded`, and `rough` generate reproducible SSR-safe SVG paths | Hydration mismatches or missing inner double strokes |
+| **Spread gutter/outer mapping** | `bleed="gutter"` reaches left edge on right page and right edge on left page; unified `spread-b5` computes `spineZone` and spine-crossing panels | Misaligned spine bleeds in double-page spreads |
+| **Inscribed safe content rect** | All 4 corners of `safeRect` lie strictly inside the parent slanted polygon (`pointInConvexPolygon`) | Text clipped by acute diagonal panel corners |
+| **Half-clipped breakout planes** | `computeBreakoutClipPathPage` opens only requested `escapeEdges` while clipping remaining borders along panel slant | Characters leaking past bottom/side frames |
+| **Deterministic borders (9 styles)** | `solid`, `pen` (corner overshoot), `none`, `double`, `dashed`, `rounded`, `rough`, `shattered`, `fade`, and `openEdges` generate reproducible SSR-safe SVG paths | Hydration mismatches or missing inner double strokes |
 
 ## Tier 2: Real-Browser DOM, SVG, Responsive & Scroll Audit (`npm run qa:visual`)
 

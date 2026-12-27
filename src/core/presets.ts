@@ -369,6 +369,98 @@ export const MANGA_PRESETS = {
         },
         panelIds: ['p1', 'p2', 'p3', 'p4'],
     },
+
+    /** Unified double-page Shonen battle spread crossing the spine with one continuous diagonal slash */
+    unifiedSpreadBattle: {
+        id: 'unifiedSpreadBattle',
+        name: 'Unified Battle Double-Spread',
+        nameJa: '見開きぶち抜き斜め決戦（統合2P）',
+        description:
+            'True continuous 2-page spread canvas: right-side setup column sliced diagonally across the binding spine into a massive full-bleed climax.',
+        paperTheme: 'white',
+        options: {
+            format: 'spread-b5',
+            readingDirection: 'rtl',
+            rowGutter: 18,
+            columnGutter: 10,
+            margin: 22,
+            borderWidth: 3.5,
+        },
+        layout: {
+            type: 'split',
+            direction: 'horizontal',
+            ratios: [0.58, 1.42],
+            angles: [9],
+            children: [
+                {
+                    type: 'split',
+                    direction: 'vertical',
+                    ratios: [0.95, 1.15, 0.9],
+                    angles: [-5, 4],
+                    children: [
+                        {
+                            type: 'panel',
+                            id: 'setup1',
+                            bleed: ['top', 'start'],
+                            borderStyle: 'pen',
+                            label: 'Tense Breath',
+                        },
+                        {
+                            type: 'panel',
+                            id: 'setup2',
+                            borderStyle: 'shattered',
+                            label: 'Blade Draw',
+                        },
+                        {
+                            type: 'panel',
+                            id: 'setup3',
+                            bleed: ['bottom', 'start'],
+                            borderStyle: 'pen',
+                            label: 'Step Forward',
+                        },
+                    ],
+                },
+                {
+                    type: 'split',
+                    direction: 'vertical',
+                    ratios: [1.55, 0.65],
+                    angles: [-4],
+                    children: [
+                        {
+                            type: 'panel',
+                            id: 'heroSpread',
+                            bleed: ['top', 'end'],
+                            borderStyle: 'pen',
+                            label: 'Spine-Crossing Climax Slash',
+                        },
+                        {
+                            type: 'split',
+                            direction: 'horizontal',
+                            ratios: [1.1, 0.9],
+                            angles: [10],
+                            children: [
+                                {
+                                    type: 'panel',
+                                    id: 'aftermath',
+                                    bleed: ['bottom'],
+                                    borderStyle: 'pen',
+                                    label: 'Shockwave',
+                                },
+                                {
+                                    type: 'panel',
+                                    id: 'reaction',
+                                    bleed: ['bottom', 'end'],
+                                    borderStyle: 'pen',
+                                    label: 'Final Glare',
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+        panelIds: ['setup1', 'setup2', 'setup3', 'heroSpread', 'aftermath', 'reaction'],
+    },
 } as const satisfies Record<string, MangaLayoutPreset>;
 
 export type MangaPresetName = keyof typeof MANGA_PRESETS;

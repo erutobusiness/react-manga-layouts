@@ -356,35 +356,49 @@ async function run() {
             );
         };
 
-        // 1. JapaneseActionPage — 5-layer stack, diagonal gutters, breakout protrusion, inset panel
+        // 1. JapaneseActionPage — G-pen borders, half-clipped breakout, SVG dilation filter, KomaCutIn, diamond KomaInset
         await visitStory('page-spread-mangapage--japanese-action-page');
         await auditSvgContainment('page-spread-mangapage--japanese-action-page');
 
         const actionAudit = await page.evaluate(() => {
-            const opening = document.querySelector('[data-koma-id="opening"]')?.getBoundingClientRect();
+            const slashPanel = document
+                .querySelector('[data-koma-id="slash-right"]')
+                ?.getBoundingClientRect();
             const breakout = document
                 .querySelector('[data-manga-layer="breakout"] [data-manga-breakout="portal"]')
+                ?.getBoundingClientRect();
+            const halfClip = document.querySelector('[data-manga-half-clip="true"]');
+            const hasSvgDilate = Boolean(
+                document.querySelector('feMorphology[operator="dilate"]'),
+            );
+            const cutIn = document
+                .querySelector('[data-manga-layer="overlay"] [data-manga-cutin="true"]')
                 ?.getBoundingClientRect();
             const inset = document
                 .querySelector('[data-manga-layer="overlay"] [data-manga-inset="true"]')
                 ?.getBoundingClientRect();
-            const protrusionBottom = opening && breakout ? breakout.bottom - opening.bottom : -999;
+            const protrusionTop = slashPanel && breakout ? slashPanel.top - breakout.top : -999;
             return {
-                hasBreakout: Boolean(breakout && breakout.width > 10 && breakout.height > 10),
-                protrusionBottom,
+                hasBreakout: Boolean(breakout && breakout.width > 40 && breakout.height > 40),
+                protrusionTop,
+                hasHalfClip: Boolean(halfClip),
+                hasSvgDilate,
+                hasCutIn: Boolean(cutIn && cutIn.width > 120 && cutIn.height > 20),
                 hasInset: Boolean(inset && inset.width > 20 && inset.height > 20),
             };
         });
         record(
-            'breakout-protrusion:japanese-action-page',
+            'breakout-halfclip-and-svg-backing:japanese-action-page',
             actionAudit.hasBreakout &&
-                actionAudit.protrusionBottom >= contracts.browser.minBreakoutProtrusionPx,
-            `protrusionBottom=${actionAudit.protrusionBottom.toFixed(1)}px`,
+                actionAudit.protrusionTop >= contracts.browser.minBreakoutProtrusionPx &&
+                actionAudit.hasHalfClip &&
+                actionAudit.hasSvgDilate,
+            `protrusionTop=${actionAudit.protrusionTop.toFixed(1)}px, halfClip=${actionAudit.hasHalfClip}, svgDilate=${actionAudit.hasSvgDilate}`,
         );
         record(
-            'inset-visible:japanese-action-page',
-            actionAudit.hasInset,
-            `insetVisible=${actionAudit.hasInset}`,
+            'cutin-and-diamond-inset:japanese-action-page',
+            actionAudit.hasCutIn && actionAudit.hasInset,
+            `hasCutIn=${actionAudit.hasCutIn}, hasInset=${actionAudit.hasInset}`,
         );
 
         // Verify circular, unclipped reading-order badges inside the page bounds
@@ -418,40 +432,50 @@ async function run() {
             buffer: await actionPageEl.screenshot(),
         });
 
-        // 2x close-up crops on breakout + slanted gutter intersection and inset panel
+        // 2x close-up crops on half-clipped breakout + SVG whiteBacking and diagonal cut-in + diamond inset
         const actionBox = await actionPageEl.boundingBox();
         if (actionBox) {
             detailTiles.push({
-                label: '2x Close-Up — Breakout White Backing & Slanted Gutter',
+                label: '2x Close-Up — Half-Clipped Breakout & SVG White Backing over G-Pen Border',
                 buffer: await page.screenshot({
                     clip: {
-                        x: Math.max(0, actionBox.x),
-                        y: Math.max(0, actionBox.y + actionBox.height * 0.22),
-                        width: Math.min(actionBox.width, actionBox.width * 0.65),
-                        height: actionBox.height * 0.34,
+                        x: Math.max(0, actionBox.x + actionBox.width * 0.3),
+                        y: Math.max(0, actionBox.y + actionBox.height * 0.24),
+                        width: actionBox.width * 0.68,
+                        height: actionBox.height * 0.44,
                     },
                 }),
             });
             detailTiles.push({
-                label: '2x Close-Up — Nested Slanted Split & Floating KomaInset',
+                label: '2x Close-Up — Diagonal Eye Cut-In & Diamond Inset Panel',
                 buffer: await page.screenshot({
                     clip: {
-                        x: Math.max(0, actionBox.x + actionBox.width * 0.2),
-                        y: Math.max(0, actionBox.y + actionBox.height * 0.52),
-                        width: actionBox.width * 0.65,
+                        x: Math.max(0, actionBox.x),
+                        y: Math.max(0, actionBox.y + actionBox.height * 0.56),
+                        width: actionBox.width,
                         height: actionBox.height * 0.34,
                     },
                 }),
             });
         }
 
-        // 2. BorderStylesCatalog — all 6 ink styles
+        // 2. BorderStylesCatalog — all 9 border styles (incl. pen, shattered, fade, openEdges)
         await visitStory('page-spread-mangapage--border-styles-catalog');
         await auditSvgContainment('page-spread-mangapage--border-styles-catalog');
+        const fadeMaskCount = await page.evaluate(() => document.querySelectorAll('mask').length);
+        record('border-styles:fade-svg-mask', fadeMaskCount >= 1, `fadeMasks=${fadeMaskCount}`);
         pageTiles.push({
-            label: 'MangaPage — All 6 Ink Border Styles (solid/double/dashed/rounded/rough/none)',
+            label: 'MangaPage — All 9 Border Styles (solid/pen/double/dashed/rounded/rough/shattered/fade/openEdges)',
             buffer: await page.locator('[data-manga-page="true"]').first().screenshot(),
         });
+
+        // 2b. Commercial Manuscript Guides (B4 trim + inner frame + tombo marks)
+        await visitStory('page-spread-mangapage--commercial-manuscript-guides');
+        await auditSvgContainment('page-spread-mangapage--commercial-manuscript-guides');
+        const guidesPresent = await page.evaluate(() =>
+            Boolean(document.querySelector('[data-manga-layer="guides"]')),
+        );
+        record('manuscript-guides:tombo-layer', guidesPresent, `guidesPresent=${guidesPresent}`);
 
         // 3. RTL vs LTR reading order verification
         await visitStory('page-spread-mangapage--rtl-vs-ltr-reading-order');
@@ -525,7 +549,28 @@ async function run() {
             buffer: await page.locator('[data-manga-page="true"]').first().screenshot(),
         });
 
-        // 5. Climax Double Spread (RTL 2-page spread + spine shadow + spread overlay)
+        // 5. Unified Battle Spread (continuous spine-crossing 2P canvas)
+        await visitStory('page-spread-mangaspread--unified-battle-spread');
+        await auditSvgContainment('page-spread-mangaspread--unified-battle-spread');
+        const unifiedAudit = await page.evaluate(() => {
+            const pageRect = document.querySelector('[data-manga-page="true"]')?.getBoundingClientRect();
+            const hero = document.querySelector('[data-koma-id="hero-spread"]')?.getBoundingClientRect();
+            const spine = document.querySelector('[data-manga-layer="spine"]')?.getBoundingClientRect();
+            const centerX = pageRect ? pageRect.left + pageRect.width / 2 : 0;
+            const crossesSpine = Boolean(hero && hero.left < centerX && hero.right > centerX);
+            return { crossesSpine, hasSpine: Boolean(spine && spine.width > 10) };
+        });
+        record(
+            'unified-spread:crosses-spine',
+            unifiedAudit.crossesSpine && unifiedAudit.hasSpine,
+            JSON.stringify(unifiedAudit),
+        );
+        pageTiles.push({
+            label: 'MangaPage (spread-b5) — Unified Shonen Jump Battle Double-Spread',
+            buffer: await page.locator('[data-manga-page="true"]').first().screenshot(),
+        });
+
+        // 5b. Climax Double Spread (2-page MangaSpread + spine shadow + spread overlay)
         await visitStory('page-spread-mangaspread--climax-double-spread');
         await auditSvgContainment('page-spread-mangaspread--climax-double-spread');
         const spreadAudit = await page.evaluate(() => {
@@ -579,11 +624,11 @@ async function run() {
             buffer: await page.locator('[data-guided-reader="true"]').first().screenshot(),
         });
 
-        // 7. AllPresetsCatalog (7 commercial templates)
+        // 7. AllPresetsCatalog (8 commercial templates incl. unified spread)
         await visitStory('templates-mangatemplate--all-presets-catalog');
         await auditSvgContainment('templates-mangatemplate--all-presets-catalog');
         webtoonTiles.push({
-            label: 'MangaTemplate — All 7 Commercial Presets Catalog',
+            label: 'MangaTemplate — All 8 Commercial Presets Catalog',
             buffer: await page.locator('#storybook-root').screenshot(),
         });
 
@@ -610,24 +655,50 @@ async function run() {
             const progress = document
                 .querySelector('[data-webtoon-progress="true"]')
                 ?.getBoundingClientRect();
+            const rail = document
+                .querySelector('[data-webtoon-dialogue-rail="true"]')
+                ?.getBoundingClientRect();
+            const sticky = document
+                .querySelector('[data-webtoon-sticky-scene="true"]')
+                ?.getBoundingClientRect();
+            const breakout = document
+                .querySelector('[data-webtoon-breakout="true"]')
+                ?.getBoundingClientRect();
+            const rightBeat = document
+                .querySelector('[data-webtoon-align="right"] .beatPanel, [data-webtoon-align="right"] [class*="beatPanel"]')
+                ?.getBoundingClientRect();
+            const leftBeat = document
+                .querySelector('[data-webtoon-align="left"] .beatPanel, [data-webtoon-align="left"] [class*="beatPanel"]')
+                ?.getBoundingClientRect();
             return {
                 transitionHeight: transition?.height ?? 0,
                 bridgeHeight: bridge?.height ?? 0,
                 hasProgress: Boolean(progress && progress.width > 100),
+                hasDialogueRail: Boolean(rail && rail.height > 40),
+                hasStickyScene: Boolean(sticky && sticky.height > 300),
+                hasBreakout: Boolean(breakout),
+                sCurveOrder: Boolean(rightBeat && leftBeat && rightBeat.left > leftBeat.left + 20),
             };
         });
         record(
             'webtoon:episode-elements',
             webtoonEpisodeAudit.transitionHeight >= 100 &&
                 webtoonEpisodeAudit.bridgeHeight > 10 &&
-                webtoonEpisodeAudit.hasProgress,
+                webtoonEpisodeAudit.hasProgress &&
+                webtoonEpisodeAudit.hasDialogueRail &&
+                webtoonEpisodeAudit.hasStickyScene &&
+                webtoonEpisodeAudit.hasBreakout &&
+                webtoonEpisodeAudit.sCurveOrder,
             JSON.stringify(webtoonEpisodeAudit),
         );
-        // Capture full episode with prefers-reduced-motion so all beats render at 100% visibility in overview sheet
+        // Capture full episode with prefers-reduced-motion and eager paint so offscreen beats render crisply
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.waitForTimeout(100);
+        await page.addStyleTag({
+            content: '[data-webtoon-beat="true"] { content-visibility: visible !important; }',
+        });
+        await page.waitForTimeout(150);
         webtoonTiles.push({
-            label: 'WebtoonStrip — Episode Vertical Flow + Bridge + Transition',
+            label: 'WebtoonStrip — Episode Vertical Flow + S-Curve + Sticky + Awakening',
             buffer: await page.locator('[data-webtoon-strip="true"]').first().screenshot(),
         });
         await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -671,8 +742,10 @@ async function run() {
         const checkedIds = new Set([
             'page-spread-mangapage--japanese-action-page',
             'page-spread-mangapage--border-styles-catalog',
+            'page-spread-mangapage--commercial-manuscript-guides',
             'page-spread-mangapage--rtl-vs-ltr-reading-order',
             'page-spread-mangapage--mobile-stack-responsive',
+            'page-spread-mangaspread--unified-battle-spread',
             'page-spread-mangaspread--climax-double-spread',
             'reading-modes-guidedreader--interactive-guided-view',
             'templates-mangatemplate--all-presets-catalog',

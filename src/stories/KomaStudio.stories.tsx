@@ -6,10 +6,17 @@ import {
     PAPER_FORMATS,
     type LayoutNode,
     type MangaPresetName,
+    type PanelBorderStyle,
     type PaperFormat,
     type PaperTheme,
     type ReadingDirection,
 } from '../index';
+import {
+    ClimaxImpactSpreadArt,
+    KatanaFlashArt,
+    RainFlashbackArt,
+    ShonenRooftopArt,
+} from './artwork/MangaArtwork';
 
 const meta = {
     title: 'Showcase/KomaStudio',
@@ -21,72 +28,71 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function applySlantOffset(node: LayoutNode, delta: number): LayoutNode {
-    if (node.type === 'panel' || delta === 0) return node;
+function transformTree(
+    node: LayoutNode,
+    slantDelta: number,
+    borderOverride: PanelBorderStyle | 'preset',
+): LayoutNode {
+    if (node.type === 'panel') {
+        return {
+            ...node,
+            ...(borderOverride !== 'preset' ? { borderStyle: borderOverride } : {}),
+        };
+    }
     const count = Math.max(0, node.children.length - 1);
-    const nextAngles = Array.from({ length: count }, (_, idx) => {
-        const base = node.angles?.[idx] ?? 0;
-        const sign = idx % 2 === 0 ? 1 : -1;
-        return base + delta * sign;
-    });
+    const nextAngles =
+        slantDelta !== 0
+            ? Array.from({ length: count }, (_, idx) => {
+                  const base = node.angles?.[idx] ?? 0;
+                  const sign = idx % 2 === 0 ? 1 : -1;
+                  return base + slantDelta * sign;
+              })
+            : node.angles;
+
     return {
         ...node,
         angles: nextAngles,
-        children: node.children.map((c) => applySlantOffset(c, delta * 0.6)),
+        children: node.children.map((c) => transformTree(c, slantDelta * 0.6, borderOverride)),
     };
 }
 
-const COLORS = ['#fef9c3', '#e0f2fe', '#fce7f3', '#dcfce7', '#ede9fe', '#fee2e2'];
+const ART_POOL = [
+    <ShonenRooftopArt key="a" />,
+    <KatanaFlashArt key="b" />,
+    <RainFlashbackArt key="c" />,
+    <ClimaxImpactSpreadArt key="d" />,
+    <KatanaFlashArt key="e" dark />,
+];
 
 const KomaStudioView: React.FC = () => {
-    const [presetKey, setPresetKey] = useState<MangaPresetName>('actionDiagonal');
-    const [format, setFormat] = useState<PaperFormat>('b5');
+    const [presetKey, setPresetKey] = useState<MangaPresetName>('unifiedSpreadBattle');
+    const [format, setFormat] = useState<PaperFormat>('spread-b5');
     const [direction, setDirection] = useState<ReadingDirection>('rtl');
     const [paperTheme, setPaperTheme] = useState<PaperTheme>('white');
+    const [borderOverride, setBorderOverride] = useState<PanelBorderStyle | 'preset'>('preset');
     const [rowGutter, setRowGutter] = useState(18);
-    const [columnGutter, setColumnGutter] = useState(9);
+    const [columnGutter, setColumnGutter] = useState(10);
     const [borderWidth, setBorderWidth] = useState(3.5);
     const [slantBoost, setSlantBoost] = useState(0);
     const [previewMobile, setPreviewMobile] = useState(false);
     const [showBadges, setShowBadges] = useState(true);
+    const [showGuides, setShowGuides] = useState(true);
+    const [spineShadow, setSpineShadow] = useState(true);
     const [copied, setCopied] = useState(false);
 
     const preset = MANGA_PRESETS[presetKey];
     const effectiveLayout = useMemo(
-        () => applySlantOffset(preset.layout, slantBoost),
-        [preset.layout, slantBoost],
+        () => transformTree(preset.layout, slantBoost, borderOverride),
+        [preset.layout, slantBoost, borderOverride],
     );
 
     const panelSlots = useMemo(() => {
-        const isDark = paperTheme === 'dark';
         const slots: Record<string, React.ReactNode> = {};
         preset.panelIds.forEach((id, idx) => {
-            slots[id] = (
-                <div
-                    style={{
-                        width: '100%',
-                        height: '100%',
-                        background: isDark
-                            ? idx % 2 === 0
-                                ? '#1e293b'
-                                : '#0f172a'
-                            : COLORS[idx % COLORS.length],
-                        color: isDark ? '#f8fafc' : '#0f172a',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: 12,
-                        boxSizing: 'border-box',
-                        fontWeight: 800,
-                    }}
-                >
-                    <span style={{ fontSize: '0.95rem' }}>{id}</span>
-                </div>
-            );
+            slots[id] = ART_POOL[idx % ART_POOL.length];
         });
         return slots;
-    }, [preset.panelIds, paperTheme]);
+    }, [preset.panelIds]);
 
     const snippet = useMemo(() => {
         return `import 'react-manga-layouts/style.css';
@@ -100,9 +106,11 @@ import { MangaTemplate } from 'react-manga-layouts';
     rowGutter={${rowGutter}}
     columnGutter={${columnGutter}}
     borderWidth={${borderWidth}}
+    spineShadow={${spineShadow}}
+    showManuscriptGuides={${showGuides}}
     responsive="${previewMobile ? 'stack' : 'auto'}"
     panels={{
-${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n')}
+${preset.panelIds.map((id) => `        ${id}: <PanelArt id="${id}" />,`).join('\n')}
     }}
 />`;
     }, [
@@ -113,6 +121,8 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
         rowGutter,
         columnGutter,
         borderWidth,
+        spineShadow,
+        showGuides,
         previewMobile,
         preset.panelIds,
     ]);
@@ -125,32 +135,34 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
         }
     };
 
+    const isWideSpread = format === 'spread-b5' || format === 'spread-tankobon';
+
     return (
         <div
             style={{
                 display: 'grid',
-                gridTemplateColumns: 'minmax(280px, 340px) minmax(0, 1fr)',
+                gridTemplateColumns: 'minmax(280px, 330px) minmax(0, 1fr)',
                 minHeight: '100vh',
-                background: '#f8fafc',
+                background: '#e2e8f0',
                 fontFamily: '"Noto Sans JP", system-ui, sans-serif',
             }}
         >
             <aside
                 style={{
-                    padding: 20,
-                    borderRight: '1px solid #e2e8f0',
+                    padding: 18,
+                    borderRight: '1px solid #cbd5e1',
                     background: '#ffffff',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 14,
+                    gap: 12,
                 }}
             >
                 <div>
-                    <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 900 }}>
+                    <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 900 }}>
                         Koma Layout Studio
                     </h2>
-                    <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: '#475569' }}>
-                        日本の漫画のコマ割り・斜めガター・読み順・スマホ縦積みをリアルタイムに検証
+                    <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: '#475569' }}>
+                        商業原稿トンボ・統合見開き・Gペン枠・斜めガター・スマホ縦積みをリアルタイム検証
                     </p>
                 </div>
 
@@ -159,7 +171,7 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 4,
-                        fontSize: '0.82rem',
+                        fontSize: '0.8rem',
                         fontWeight: 700,
                     }}
                 >
@@ -188,11 +200,11 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                             display: 'flex',
                             flexDirection: 'column',
                             gap: 4,
-                            fontSize: '0.82rem',
+                            fontSize: '0.8rem',
                             fontWeight: 700,
                         }}
                     >
-                        Paper Format
+                        Format
                         <select
                             value={format}
                             onChange={(e) => setFormat(e.target.value as PaperFormat)}
@@ -210,7 +222,7 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                             display: 'flex',
                             flexDirection: 'column',
                             gap: 4,
-                            fontSize: '0.82rem',
+                            fontSize: '0.8rem',
                             fontWeight: 700,
                         }}
                     >
@@ -226,28 +238,59 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                     </label>
                 </div>
 
-                <label
-                    style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 4,
-                        fontSize: '0.82rem',
-                        fontWeight: 700,
-                    }}
-                >
-                    Paper Theme
-                    <select
-                        value={paperTheme}
-                        onChange={(e) => setPaperTheme(e.target.value as PaperTheme)}
-                        style={{ padding: 6 }}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    <label
+                        style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 4,
+                            fontSize: '0.8rem',
+                            fontWeight: 700,
+                        }}
                     >
-                        <option value="white">White (標準紙地)</option>
-                        <option value="cream">Cream (単行本)</option>
-                        <option value="dark">Dark (回想黒バック)</option>
-                    </select>
-                </label>
+                        Border Style
+                        <select
+                            value={borderOverride}
+                            onChange={(e) =>
+                                setBorderOverride(e.target.value as PanelBorderStyle | 'preset')
+                            }
+                            style={{ padding: 6 }}
+                        >
+                            <option value="preset">Preset Default</option>
+                            <option value="pen">pen (Gペン)</option>
+                            <option value="solid">solid</option>
+                            <option value="double">double</option>
+                            <option value="dashed">dashed</option>
+                            <option value="rounded">rounded</option>
+                            <option value="rough">rough</option>
+                            <option value="shattered">shattered</option>
+                            <option value="fade">fade (回想)</option>
+                            <option value="none">none</option>
+                        </select>
+                    </label>
+                    <label
+                        style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 4,
+                            fontSize: '0.8rem',
+                            fontWeight: 700,
+                        }}
+                    >
+                        Paper Theme
+                        <select
+                            value={paperTheme}
+                            onChange={(e) => setPaperTheme(e.target.value as PaperTheme)}
+                            style={{ padding: 6 }}
+                        >
+                            <option value="white">White</option>
+                            <option value="cream">Cream</option>
+                            <option value="dark">Dark (回想)</option>
+                        </select>
+                    </label>
+                </div>
 
-                <label style={{ fontSize: '0.82rem', fontWeight: 700 }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700 }}>
                     段間ガター (rowGutter): {rowGutter}px
                     <input
                         type="range"
@@ -259,7 +302,7 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                     />
                 </label>
 
-                <label style={{ fontSize: '0.82rem', fontWeight: 700 }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700 }}>
                     コマ間ガター (columnGutter): {columnGutter}px
                     <input
                         type="range"
@@ -271,7 +314,7 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                     />
                 </label>
 
-                <label style={{ fontSize: '0.82rem', fontWeight: 700 }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700 }}>
                     斜め角度オフセット: {slantBoost}°
                     <input
                         type="range"
@@ -283,8 +326,8 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                     />
                 </label>
 
-                <label style={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                    枠線太さ (borderWidth): {borderWidth}px
+                <label style={{ fontSize: '0.8rem', fontWeight: 700 }}>
+                    枠線太さ: {borderWidth}px
                     <input
                         type="range"
                         min={1}
@@ -296,7 +339,31 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                     />
                 </label>
 
-                <div style={{ display: 'flex', gap: 14, fontSize: '0.82rem', fontWeight: 700 }}>
+                <div
+                    style={{
+                        display: 'grid',
+                        gridTemplateColumns: '1fr 1fr',
+                        gap: 6,
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                    }}
+                >
+                    <label>
+                        <input
+                            type="checkbox"
+                            checked={showGuides}
+                            onChange={(e) => setShowGuides(e.target.checked)}
+                        />{' '}
+                        原稿トンボ
+                    </label>
+                    <label>
+                        <input
+                            type="checkbox"
+                            checked={spineShadow}
+                            onChange={(e) => setSpineShadow(e.target.checked)}
+                        />{' '}
+                        ノド影
+                    </label>
                     <label>
                         <input
                             type="checkbox"
@@ -324,7 +391,7 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                             marginBottom: 4,
                         }}
                     >
-                        <span style={{ fontSize: '0.78rem', fontWeight: 800 }}>JSX Snippet</span>
+                        <span style={{ fontSize: '0.76rem', fontWeight: 800 }}>JSX Snippet</span>
                         <button
                             type="button"
                             onClick={handleCopy}
@@ -333,7 +400,7 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                                 border: '1px solid #111111',
                                 background: '#111111',
                                 color: '#ffffff',
-                                fontSize: '0.75rem',
+                                fontSize: '0.72rem',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                             }}
@@ -347,7 +414,7 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                             padding: 10,
                             background: '#0f172a',
                             color: '#e2e8f0',
-                            fontSize: '0.7rem',
+                            fontSize: '0.68rem',
                             overflowX: 'auto',
                             borderRadius: 6,
                         }}
@@ -359,7 +426,7 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
 
             <main
                 style={{
-                    padding: 28,
+                    padding: 24,
                     display: 'flex',
                     alignItems: 'flex-start',
                     justifyContent: 'center',
@@ -368,8 +435,8 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                 <div
                     style={{
                         width: previewMobile ? 360 : '100%',
-                        maxWidth: previewMobile ? 360 : 560,
-                        boxShadow: '0 10px 30px rgba(15, 23, 42, 0.14)',
+                        maxWidth: previewMobile ? 360 : isWideSpread ? 920 : 540,
+                        boxShadow: '0 14px 36px rgba(15, 23, 42, 0.2)',
                     }}
                 >
                     <MangaPage
@@ -379,6 +446,8 @@ ${preset.panelIds.map((id) => `        ${id}: <div>Panel ${id}</div>,`).join('\n
                         rowGutter={rowGutter}
                         columnGutter={columnGutter}
                         borderWidth={borderWidth}
+                        spineShadow={spineShadow}
+                        showManuscriptGuides={showGuides}
                         responsive={previewMobile ? 'stack' : 'page'}
                         showReadingOrderBadges={showBadges}
                         layout={effectiveLayout}
