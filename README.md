@@ -2,7 +2,9 @@
 
 > Zero-dependency React layout engine for commercial Japanese manga pages, continuous spine-crossing spreads, G-pen/shattered/fade ink frames, half-clipped breakouts with SVG white backing, diagonal cut-ins, Guided View, and vertical-scroll Webtoons.
 
+[![npm](https://img.shields.io/npm/v/react-manga-layouts)](https://www.npmjs.com/package/react-manga-layouts)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/erutobusiness/react-manga-layouts/blob/main/LICENSE)
+[![size](https://img.shields.io/bundlephobia/minzip/react-manga-layouts)](https://bundlephobia.com/package/react-manga-layouts)
 [![CI](https://github.com/erutobusiness/react-manga-layouts/actions/workflows/ci.yml/badge.svg)](https://github.com/erutobusiness/react-manga-layouts/actions/workflows/ci.yml)
 [![Storybook](https://img.shields.io/badge/Storybook-Live%20Demo-ff4785?logo=storybook&logoColor=white)](https://erutobusiness.github.io/react-manga-layouts/)
 

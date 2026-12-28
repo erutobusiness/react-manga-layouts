@@ -2,7 +2,9 @@
 
 > 日本の商業漫画と縦読み Webtoon の「コマ割り・読み順・見開き組版・紙の質感」に特化した、ゼロランタイム依存の React レイアウトエンジンです。
 
+[![npm](https://img.shields.io/npm/v/react-manga-layouts)](https://www.npmjs.com/package/react-manga-layouts)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/erutobusiness/react-manga-layouts/blob/main/LICENSE)
+[![size](https://img.shields.io/bundlephobia/minzip/react-manga-layouts)](https://bundlephobia.com/package/react-manga-layouts)
 [![CI](https://github.com/erutobusiness/react-manga-layouts/actions/workflows/ci.yml/badge.svg)](https://github.com/erutobusiness/react-manga-layouts/actions/workflows/ci.yml)
 [![Storybook](https://img.shields.io/badge/Storybook-Live%20Demo-ff4785?logo=storybook&logoColor=white)](https://erutobusiness.github.io/react-manga-layouts/)
 
