@@ -1,9 +1,10 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LayoutNode, PaperTexture, ReadingDirection } from '../../core';
 import { MangaPage, type MangaPageProps } from '../MangaPage';
 import { MangaSpread } from '../MangaSpread';
 import { GuidedReader } from '../GuidedReader';
 import { WebtoonStrip } from '../Webtoon';
+import { mergeRefs, sanitizePositive } from '../../utils/validation';
 import styles from './MangaReader.module.css';
 
 export type ReaderViewMode = 'spread' | 'single' | 'vertical' | 'guided';
@@ -43,6 +44,12 @@ export interface MangaReaderProps {
     showToolbar?: boolean;
     /** Allow clicking left/right stage edges to turn pages in spread/single modes. @default true */
     clickZones?: boolean;
+    /**
+     * Container width threshold (px) below which `spread` mode automatically adapts to
+     * full-width single-page stepping so mobile screens stay legible. Set `0` to disable.
+     * @default 640
+     */
+    spreadBreakpoint?: number;
     /** Optional reader title shown in the toolbar header. */
     title?: string;
     /** Callback invoked whenever the current page changes. */
@@ -87,6 +94,7 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
     bookEdge = true,
     showToolbar = true,
     clickZones = true,
+    spreadBreakpoint = 640,
     title,
     onPageChange,
     onModeChange,
@@ -102,33 +110,64 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
     const [texture, setTexture] = useState<PaperTexture>(initialTexture);
     const [turnDirection, setTurnDirection] = useState<'forward' | 'backward'>('forward');
     const [turnTick, setTurnTick] = useState(0);
+    const [readerWidth, setReaderWidth] = useState<number | null>(null);
+    const shellRef = useRef<HTMLDivElement | null>(null);
     const pointerStartX = useRef<number | null>(null);
 
+    const safeSpreadBreakpoint =
+        spreadBreakpoint <= 0 ? 0 : sanitizePositive(spreadBreakpoint, 320, 640);
+
+    useEffect(() => {
+        const el = shellRef.current;
+        if (!el || typeof ResizeObserver === 'undefined') return;
+        const update = (w: number) => {
+            if (w > 0) setReaderWidth(w);
+        };
+        update(el.getBoundingClientRect().width);
+        const observer = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+                update(entry.contentRect.width);
+            }
+        });
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+
+    const effectiveMode: ReaderViewMode =
+        mode === 'spread' &&
+        safeSpreadBreakpoint > 0 &&
+        readerWidth !== null &&
+        readerWidth < safeSpreadBreakpoint
+            ? 'single'
+            : mode;
+
     const safeIndex = totalPages === 0 ? 0 : Math.min(pageIndex, totalPages - 1);
-    const stepSize = mode === 'spread' ? 2 : 1;
+    const stepSize = effectiveMode === 'spread' ? 2 : 1;
 
     const normalizedSpreadStart = useMemo(() => {
-        if (mode !== 'spread') return safeIndex;
+        if (effectiveMode !== 'spread') return safeIndex;
         return safeIndex - (safeIndex % 2);
-    }, [mode, safeIndex]);
+    }, [effectiveMode, safeIndex]);
 
     const goToPage = useCallback(
         (target: number, dir: 'forward' | 'backward' = 'forward') => {
             if (totalPages === 0) return;
             const clamped = Math.max(0, Math.min(target, totalPages - 1));
-            const aligned = mode === 'spread' ? clamped - (clamped % 2) : clamped;
-            if (aligned === safeIndex && mode !== 'spread') return;
+            const aligned = effectiveMode === 'spread' ? clamped - (clamped % 2) : clamped;
+            if (aligned === safeIndex && effectiveMode !== 'spread') return;
             setTurnDirection(dir);
             setTurnTick((t) => t + 1);
             setPageIndex(aligned);
             onPageChange?.(aligned);
         },
-        [totalPages, mode, safeIndex, onPageChange],
+        [totalPages, effectiveMode, safeIndex, onPageChange],
     );
 
     const canNext =
-        mode === 'spread' ? normalizedSpreadStart + 2 < totalPages : safeIndex + 1 < totalPages;
-    const canPrev = mode === 'spread' ? normalizedSpreadStart > 0 : safeIndex > 0;
+        effectiveMode === 'spread'
+            ? normalizedSpreadStart + 2 < totalPages
+            : safeIndex + 1 < totalPages;
+    const canPrev = effectiveMode === 'spread' ? normalizedSpreadStart > 0 : safeIndex > 0;
 
     const handleNext = useCallback(() => {
         if (!canNext) return;
@@ -231,25 +270,26 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
 
     const currentPageLabel = useMemo(() => {
         if (totalPages === 0) return '0 / 0';
-        if (mode === 'spread') {
+        if (effectiveMode === 'spread') {
             const start = normalizedSpreadStart + 1;
             const end = Math.min(totalPages, start + 1);
             return start === end
                 ? `P.${start} / ${totalPages}`
                 : `P.${start}–${end} / ${totalPages}`;
         }
-        if (mode === 'vertical') {
+        if (effectiveMode === 'vertical') {
             return `全 ${totalPages} ページ（縦読み）`;
         }
         return `P.${safeIndex + 1} / ${totalPages}`;
-    }, [totalPages, mode, normalizedSpreadStart, safeIndex]);
+    }, [totalPages, effectiveMode, normalizedSpreadStart, safeIndex]);
 
     const currentItem = pages[safeIndex];
     const spreadPair = pages.slice(normalizedSpreadStart, normalizedSpreadStart + 2);
+    const mergedShellRef = useMemo(() => mergeRefs(shellRef, ref), [ref]);
 
     return (
         <div
-            ref={ref}
+            ref={mergedShellRef}
             className={[styles.readerShell, className].filter(Boolean).join(' ')}
             style={style}
             tabIndex={0}
@@ -258,6 +298,7 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
             aria-label={title ?? 'Integrated manga reader'}
             data-manga-reader="true"
             data-reader-mode={mode}
+            data-reader-effective-mode={effectiveMode}
             data-reader-page={safeIndex + 1}
             data-reader-texture={texture}
             data-reading-direction={readingDirection}
@@ -318,7 +359,7 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
                 onPointerDown={handlePointerDown}
                 onPointerUp={handlePointerUp}
             >
-                {mode === 'spread' && spreadPair.length > 0 && (
+                {effectiveMode === 'spread' && spreadPair.length > 0 && (
                     <div className={styles.stagePerspective}>
                         <div
                             key={`spread-${normalizedSpreadStart}-${turnTick}`}
@@ -342,7 +383,7 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
                     </div>
                 )}
 
-                {mode === 'single' && currentItem && (
+                {effectiveMode === 'single' && currentItem && (
                     <div className={styles.stagePerspective}>
                         <div
                             key={`single-${safeIndex}-${turnTick}`}
@@ -355,7 +396,7 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
                     </div>
                 )}
 
-                {mode === 'vertical' && (
+                {effectiveMode === 'vertical' && (
                     <div className={styles.verticalStage} data-reader-vertical="true">
                         <WebtoonStrip
                             maxWidth={620}
@@ -372,7 +413,7 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
                     </div>
                 )}
 
-                {mode === 'guided' && currentItem && (
+                {effectiveMode === 'guided' && currentItem && (
                     <div className={styles.guidedStage} data-reader-guided="true">
                         {currentItem.layout ? (
                             <GuidedReader
@@ -390,28 +431,30 @@ export const MangaReader: React.FC<MangaReaderProps> = ({
                 )}
 
                 {/* Edge click turn zones for paged modes */}
-                {clickZones && (mode === 'spread' || mode === 'single') && totalPages > 1 && (
-                    <>
-                        <button
-                            type="button"
-                            className={`${styles.clickZone} ${styles.clickZoneLeft}`}
-                            aria-label={
-                                readingDirection === 'rtl' ? '次のページへ' : '前のページへ'
-                            }
-                            onClick={readingDirection === 'rtl' ? handleNext : handlePrev}
-                            disabled={readingDirection === 'rtl' ? !canNext : !canPrev}
-                        />
-                        <button
-                            type="button"
-                            className={`${styles.clickZone} ${styles.clickZoneRight}`}
-                            aria-label={
-                                readingDirection === 'rtl' ? '前のページへ' : '次のページへ'
-                            }
-                            onClick={readingDirection === 'rtl' ? handlePrev : handleNext}
-                            disabled={readingDirection === 'rtl' ? !canPrev : !canNext}
-                        />
-                    </>
-                )}
+                {clickZones &&
+                    (effectiveMode === 'spread' || effectiveMode === 'single') &&
+                    totalPages > 1 && (
+                        <>
+                            <button
+                                type="button"
+                                className={`${styles.clickZone} ${styles.clickZoneLeft}`}
+                                aria-label={
+                                    readingDirection === 'rtl' ? '次のページへ' : '前のページへ'
+                                }
+                                onClick={readingDirection === 'rtl' ? handleNext : handlePrev}
+                                disabled={readingDirection === 'rtl' ? !canNext : !canPrev}
+                            />
+                            <button
+                                type="button"
+                                className={`${styles.clickZone} ${styles.clickZoneRight}`}
+                                aria-label={
+                                    readingDirection === 'rtl' ? '前のページへ' : '次のページへ'
+                                }
+                                onClick={readingDirection === 'rtl' ? handlePrev : handleNext}
+                                disabled={readingDirection === 'rtl' ? !canPrev : !canNext}
+                            />
+                        </>
+                    )}
             </div>
 
             {showToolbar && mode !== 'vertical' && totalPages > 1 && (

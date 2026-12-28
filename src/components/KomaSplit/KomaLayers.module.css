@@ -15,6 +15,18 @@
 .breakoutStacked {
     position: relative;
     z-index: 4;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    max-width: 100%;
+    pointer-events: auto;
+    box-sizing: border-box;
+}
+
+.breakoutStackedOverlay {
+    position: absolute;
+    z-index: 6;
+    max-width: 88%;
     pointer-events: auto;
     box-sizing: border-box;
 }
@@ -27,10 +39,10 @@
 
 .insetStacked {
     position: relative;
-    width: 100%;
-    min-height: 160px;
+    max-width: 100%;
+    min-height: 120px;
     box-sizing: border-box;
-    margin-top: 12px;
+    margin: 12px auto 0;
 }
 
 .insetPolyWrap {
@@ -73,6 +85,7 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
+    overflow: clip;
     pointer-events: none;
 }
 
@@ -85,8 +98,9 @@
 .cutInStacked {
     position: relative;
     width: 100%;
-    min-height: 110px;
+    max-height: 180px;
     margin-top: 12px;
+    overflow: hidden;
     box-sizing: border-box;
 }
 

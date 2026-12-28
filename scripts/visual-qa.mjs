@@ -216,7 +216,9 @@ async function buildContactSheet(page, tiles, outputPath, title) {
 
 async function run() {
     if (!fs.existsSync(STORYBOOK_DIR)) {
-        console.error(`storybook-static not found at ${STORYBOOK_DIR}. Run "npm run build-storybook" first.`);
+        console.error(
+            `storybook-static not found at ${STORYBOOK_DIR}. Run "npm run build-storybook" first.`,
+        );
         process.exit(1);
     }
 
@@ -369,9 +371,7 @@ async function run() {
                 .querySelector('[data-manga-layer="breakout"] [data-manga-breakout="portal"]')
                 ?.getBoundingClientRect();
             const halfClip = document.querySelector('[data-manga-half-clip="true"]');
-            const hasSvgDilate = Boolean(
-                document.querySelector('feMorphology[operator="dilate"]'),
-            );
+            const hasSvgDilate = Boolean(document.querySelector('feMorphology[operator="dilate"]'));
             const cutIn = document
                 .querySelector('[data-manga-layer="overlay"] [data-manga-cutin="true"]')
                 ?.getBoundingClientRect();
@@ -404,18 +404,22 @@ async function run() {
 
         // Verify circular, unclipped reading-order badges inside the page bounds
         const badgeAudit = await page.evaluate(() => {
-            const pageRect = document.querySelector('[data-manga-page="true"]')?.getBoundingClientRect();
-            const badges = Array.from(document.querySelectorAll('[data-reading-badge]')).map((b) => {
-                const r = b.getBoundingClientRect();
-                const inPage =
-                    pageRect &&
-                    r.left >= pageRect.left - 1 &&
-                    r.right <= pageRect.right + 1 &&
-                    r.top >= pageRect.top - 1 &&
-                    r.bottom <= pageRect.bottom + 1;
-                const circular = Math.abs(r.width - r.height) <= 1 && r.width >= 20;
-                return { inPage, circular };
-            });
+            const pageRect = document
+                .querySelector('[data-manga-page="true"]')
+                ?.getBoundingClientRect();
+            const badges = Array.from(document.querySelectorAll('[data-reading-badge]')).map(
+                (b) => {
+                    const r = b.getBoundingClientRect();
+                    const inPage =
+                        pageRect &&
+                        r.left >= pageRect.left - 1 &&
+                        r.right <= pageRect.right + 1 &&
+                        r.top >= pageRect.top - 1 &&
+                        r.bottom <= pageRect.bottom + 1;
+                    const circular = Math.abs(r.width - r.height) <= 1 && r.width >= 20;
+                    return { inPage, circular };
+                },
+            );
             return {
                 count: badges.length,
                 allOk: badges.length === 5 && badges.every((b) => b.inPage && b.circular),
@@ -554,9 +558,15 @@ async function run() {
         await visitStory('page-spread-mangaspread--unified-battle-spread');
         await auditSvgContainment('page-spread-mangaspread--unified-battle-spread');
         const unifiedAudit = await page.evaluate(() => {
-            const pageRect = document.querySelector('[data-manga-page="true"]')?.getBoundingClientRect();
-            const hero = document.querySelector('[data-koma-id="hero-spread"]')?.getBoundingClientRect();
-            const spine = document.querySelector('[data-manga-layer="spine"]')?.getBoundingClientRect();
+            const pageRect = document
+                .querySelector('[data-manga-page="true"]')
+                ?.getBoundingClientRect();
+            const hero = document
+                .querySelector('[data-koma-id="hero-spread"]')
+                ?.getBoundingClientRect();
+            const spine = document
+                .querySelector('[data-manga-layer="spine"]')
+                ?.getBoundingClientRect();
             const centerX = pageRect ? pageRect.left + pageRect.width / 2 : 0;
             const crossesSpine = Boolean(hero && hero.left < centerX && hero.right > centerX);
             return { crossesSpine, hasSpine: Boolean(spine && spine.width > 10) };
@@ -575,9 +585,15 @@ async function run() {
         await visitStory('page-spread-mangaspread--climax-double-spread');
         await auditSvgContainment('page-spread-mangaspread--climax-double-spread');
         const spreadAudit = await page.evaluate(() => {
-            const p1 = document.querySelector('[data-spread-page-index="1"]')?.getBoundingClientRect();
-            const p2 = document.querySelector('[data-spread-page-index="2"]')?.getBoundingClientRect();
-            const spine = document.querySelector('[data-manga-layer="spine"]')?.getBoundingClientRect();
+            const p1 = document
+                .querySelector('[data-spread-page-index="1"]')
+                ?.getBoundingClientRect();
+            const p2 = document
+                .querySelector('[data-spread-page-index="2"]')
+                ?.getBoundingClientRect();
+            const spine = document
+                .querySelector('[data-manga-layer="spine"]')
+                ?.getBoundingClientRect();
             const overlay = document
                 .querySelector('[data-manga-layer="spread-overlay"]')
                 ?.getBoundingClientRect();
@@ -666,10 +682,14 @@ async function run() {
                 .querySelector('[data-webtoon-breakout="true"]')
                 ?.getBoundingClientRect();
             const rightBeat = document
-                .querySelector('[data-webtoon-align="right"] .beatPanel, [data-webtoon-align="right"] [class*="beatPanel"]')
+                .querySelector(
+                    '[data-webtoon-align="right"] .beatPanel, [data-webtoon-align="right"] [class*="beatPanel"]',
+                )
                 ?.getBoundingClientRect();
             const leftBeat = document
-                .querySelector('[data-webtoon-align="left"] .beatPanel, [data-webtoon-align="left"] [class*="beatPanel"]')
+                .querySelector(
+                    '[data-webtoon-align="left"] .beatPanel, [data-webtoon-align="left"] [class*="beatPanel"]',
+                )
                 ?.getBoundingClientRect();
             return {
                 transitionHeight: transition?.height ?? 0,
@@ -773,8 +793,9 @@ async function run() {
         const effectsSpreadAudit = await page.evaluate(() => ({
             hasTexture: Boolean(document.querySelector('[data-manga-layer="texture"]')),
             hasBookEdge:
-                document.querySelector('[data-manga-page="true"]')?.getAttribute('data-book-edge') ===
-                'true',
+                document
+                    .querySelector('[data-manga-page="true"]')
+                    ?.getAttribute('data-book-edge') === 'true',
             hasCanvasSpeedLines: document.querySelectorAll('canvas').length >= 2,
             hasCutIn: Boolean(document.querySelector('[data-manga-cutin="true"]')),
         }));
@@ -861,6 +882,64 @@ async function run() {
             path.join(OUT_DIR, 'contact-sheet-ecosystem.png'),
             'react-manga-layouts — Tier 3 Contact Sheet: Integrated MangaReader, Paper Textures & react-manga-effects',
         );
+
+        // Mobile 390x844 device-emulation checks (MangaReader responsive fallback + Webtoon zero x-overflow)
+        const mobileContext = await browser.newContext({
+            viewport: { width: 390, height: 844 },
+            deviceScaleFactor: 2,
+            isMobile: true,
+            hasTouch: true,
+        });
+        const mobilePage = await mobileContext.newPage();
+
+        await mobilePage.goto(
+            `${baseUrl}/iframe.html?id=reading-modes-mangareader--integrated-chapter-reader&viewMode=story`,
+            { waitUntil: 'networkidle' },
+        );
+        await mobilePage.waitForTimeout(250);
+        const mobileReaderAudit = await mobilePage.evaluate(() => {
+            const shell = document.querySelector('[data-manga-reader="true"]');
+            const nextBtn = document.querySelector('[data-reader-next="true"]');
+            const prevBtn = document.querySelector('[data-reader-prev="true"]');
+            const shellRect = shell?.getBoundingClientRect();
+            const nextRect = nextBtn?.getBoundingClientRect();
+            const prevRect = prevBtn?.getBoundingClientRect();
+            return {
+                effectiveMode: shell?.getAttribute('data-reader-effective-mode'),
+                innerWidth: window.innerWidth,
+                overflowX: document.documentElement.scrollWidth - window.innerWidth,
+                footerFits: Boolean(
+                    shellRect &&
+                    nextRect &&
+                    prevRect &&
+                    nextRect.right <= shellRect.right + 1 &&
+                    prevRect.left >= shellRect.left - 1,
+                ),
+            };
+        });
+        record(
+            'mobile-390:manga-reader',
+            mobileReaderAudit.effectiveMode === 'single' &&
+                mobileReaderAudit.overflowX <= 1 &&
+                mobileReaderAudit.footerFits,
+            JSON.stringify(mobileReaderAudit),
+        );
+
+        await mobilePage.goto(
+            `${baseUrl}/iframe.html?id=webtoon-webtoonstrip--episode-vertical-scroll&viewMode=story`,
+            { waitUntil: 'networkidle' },
+        );
+        await mobilePage.waitForTimeout(250);
+        const mobileWebtoonAudit = await mobilePage.evaluate(() => ({
+            innerWidth: window.innerWidth,
+            overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        }));
+        record(
+            'mobile-390:webtoon-no-x-overflow',
+            mobileWebtoonAudit.innerWidth === 390 && mobileWebtoonAudit.overflowX <= 1,
+            JSON.stringify(mobileWebtoonAudit),
+        );
+        await mobileContext.close();
 
         await context.close();
     } finally {

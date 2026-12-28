@@ -376,7 +376,6 @@ export const MangaPage: React.FC<MangaPageProps> = ({
     const safeBreakpoint = sanitizePositive(stackBreakpoint, 160, 480);
 
     useEffect(() => {
-        if (responsive !== 'auto' || spreadCtx?.forcedMode) return;
         const el = containerRef.current;
         if (!el || typeof ResizeObserver === 'undefined') return;
 
@@ -392,7 +391,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
         });
         observer.observe(el);
         return () => observer.disconnect();
-    }, [responsive, spreadCtx?.forcedMode]);
+    }, []);
 
     const resolvedMode: ResponsivePageMode = useMemo(() => {
         if (spreadCtx?.forcedMode) return spreadCtx.forcedMode;
@@ -448,10 +447,16 @@ export const MangaPage: React.FC<MangaPageProps> = ({
         onLayoutComputed?.(computed);
     }, [computed, onLayoutComputed]);
 
+    const pageScale = useMemo(() => {
+        if (measuredWidth === null || measuredWidth <= 0 || computed.width <= 0) return 1;
+        return Number((measuredWidth / computed.width).toFixed(4));
+    }, [measuredWidth, computed.width]);
+
     const contextValue = useMemo(
         () => ({
             layout: computed,
             mode: resolvedMode,
+            pageScale,
             paperTheme,
             paperColor: effectivePaperColor,
             inkColor: effectiveBorderColor,
@@ -461,6 +466,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
         [
             computed,
             resolvedMode,
+            pageScale,
             paperTheme,
             effectivePaperColor,
             effectiveBorderColor,
@@ -480,6 +486,7 @@ export const MangaPage: React.FC<MangaPageProps> = ({
         '--manga-border-width': `${borderWidth}px`,
         '--manga-page-width': computed.width,
         '--manga-page-height': computed.height,
+        '--koma-page-scale': pageScale,
         '--manga-stack-gap': `${stackGap}px`,
         ...(resolvedMode === 'page'
             ? { aspectRatio: `${computed.width} / ${computed.height}` }

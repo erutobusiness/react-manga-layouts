@@ -102,6 +102,41 @@ describe('MangaPage + 5-layer stack', () => {
         expect(panels.map((p) => p.getAttribute('data-koma-id'))).toEqual(['r', 'l']);
     });
 
+    it('keeps stacked dialogue breakouts overlaid and constrains KomaCutIn & KomaInset proportions in stack mode', () => {
+        const { container } = render(
+            <MangaPage responsive="stack" readingDirection="rtl">
+                <KomaTier>
+                    <KomaFrame id="s1">
+                        <span>Art</span>
+                        <KomaBreakout layer="dialogue" anchor="top-right">
+                            <span data-testid="stacked-dialogue">セリフ</span>
+                        </KomaBreakout>
+                    </KomaFrame>
+                </KomaTier>
+                <KomaCutIn y={50} height={12}>
+                    <span>CutIn</span>
+                </KomaCutIn>
+                <KomaInset x={10} y={10} width={26} height={22} shape="diamond">
+                    <span>Inset</span>
+                </KomaInset>
+            </MangaPage>,
+        );
+
+        const dialogue = container.querySelector(
+            '[data-manga-breakout="stacked"][data-manga-layer="dialogue"]',
+        ) as HTMLElement | null;
+        expect(dialogue).toBeInTheDocument();
+        expect(dialogue?.style.top).toBe('8px');
+        expect(dialogue?.style.right).toBe('8px');
+
+        const cutIn = container.querySelector('[data-manga-cutin="true"]') as HTMLElement | null;
+        expect(cutIn?.style.aspectRatio).toMatch(/\d/);
+
+        const inset = container.querySelector('[data-manga-inset="true"]') as HTMLElement | null;
+        expect(inset?.style.width).toMatch(/%$/);
+        expect(inset?.style.aspectRatio).toBe('26 / 22');
+    });
+
     it('renders half-clipped breakouts with SVG dilation filter, KomaCutIn, multi-shape KomaInset, fade masks, and manuscript guides', () => {
         const { container } = render(
             <MangaPage format="spread-b5" readingDirection="rtl" spineShadow showManuscriptGuides>

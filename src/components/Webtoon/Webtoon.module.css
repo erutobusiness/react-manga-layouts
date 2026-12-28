@@ -5,6 +5,7 @@
     box-sizing: border-box;
     container-type: inline-size;
     isolation: isolate;
+    overflow-x: clip;
 }
 
 .stripFlow {
@@ -142,6 +143,7 @@
     position: relative;
     width: 100%;
     box-sizing: border-box;
+    overflow-x: clip;
 }
 
 .stickyBackdropPin {

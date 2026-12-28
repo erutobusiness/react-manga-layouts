@@ -21,6 +21,8 @@ export const SpreadPageSideContext = createContext<PageSide | null>(null);
 export interface MangaPageContextValue {
     layout: ComputedPageLayout;
     mode: ResponsivePageMode;
+    /** Ratio of rendered page width to isotropic layout reference width (`1` before measurement / SSR). */
+    pageScale: number;
     paperTheme: PaperTheme;
     paperColor: string;
     inkColor: string;

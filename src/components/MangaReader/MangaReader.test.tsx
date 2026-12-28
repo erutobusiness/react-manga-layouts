@@ -46,6 +46,7 @@ describe('MangaReader (Integrated Spread / Single / Vertical / Guided Reader)', 
 
         const root = container.querySelector('[data-manga-reader="true"]')!;
         expect(root.getAttribute('data-reader-mode')).toBe('spread');
+        expect(root.getAttribute('data-reader-effective-mode')).toBe('spread');
         expect(root.getAttribute('data-reader-texture')).toBe('magazine');
         expect(screen.getByText('P1-1')).toBeInTheDocument();
         expect(screen.getByText('P2-1')).toBeInTheDocument();

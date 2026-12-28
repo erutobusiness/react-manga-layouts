@@ -7,6 +7,7 @@
     overflow: hidden;
     box-sizing: border-box;
     outline: none;
+    container-type: inline-size;
     font-family: 'Noto Sans JP', system-ui, sans-serif;
 }
 
@@ -115,6 +116,7 @@
     justify-content: center;
     align-items: flex-start;
     min-height: 440px;
+    overflow-x: clip;
     background: radial-gradient(circle at 50% 30%, #1e293b 0%, #0f172a 75%);
 }
 
@@ -303,6 +305,47 @@
 
 .turnFade {
     animation: reader-fade 240ms ease both;
+}
+
+@container (max-width: 560px) {
+    .toolbar {
+        padding: 8px 12px;
+        gap: 8px;
+    }
+
+    .modeGroup {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .modeButton {
+        padding: 5px 9px;
+        font-size: 0.74rem;
+    }
+
+    .viewport {
+        padding: 12px;
+        min-height: 300px;
+    }
+
+    .footerBar {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .scrubberWrap {
+        order: -1;
+        flex: 1 0 100%;
+        min-width: 0;
+    }
+
+    .pageButton {
+        flex: 1 1 0;
+        text-align: center;
+        padding: 7px 10px;
+        font-size: 0.78rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

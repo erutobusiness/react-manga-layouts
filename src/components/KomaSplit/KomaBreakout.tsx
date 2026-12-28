@@ -46,6 +46,13 @@ export interface KomaBreakoutProps {
     backingColor?: string;
     /** Thickness of the white backing contour in pixels. @default 5 */
     backingSize?: number;
+    /**
+     * Scales breakout content and numeric `offset` values proportionally with the rendered
+     * `<MangaPage>` width relative to its layout reference width (`--koma-page-scale`),
+     * preventing speech bubbles and character cutouts from overflowing or colliding on narrow screens.
+     * @default true
+     */
+    scaleWithPage?: boolean;
     /** Custom stacking order within the target layer. */
     zIndex?: number;
     className?: string;
@@ -56,40 +63,124 @@ export interface KomaBreakoutProps {
 function resolveAnchorCoordinates(
     anchor: BreakoutAnchor,
     bounds: { x: number; y: number; width: number; height: number },
-): { left: number; top: number; tx: string; ty: string } {
+): {
+    posStyle: React.CSSProperties;
+    tx: string;
+    ty: string;
+    originX: string;
+    originY: string;
+} {
     const cx = bounds.x + bounds.width / 2;
     const cy = bounds.y + bounds.height / 2;
+    const rightInset = Number((100 - (bounds.x + bounds.width)).toFixed(4));
+    const bottomInset = Number((100 - (bounds.y + bounds.height)).toFixed(4));
     switch (anchor) {
         case 'top-left':
-            return { left: bounds.x, top: bounds.y, tx: '0%', ty: '0%' };
+            return {
+                posStyle: { left: `${bounds.x}%`, top: `${bounds.y}%` },
+                tx: '0%',
+                ty: '0%',
+                originX: '0%',
+                originY: '0%',
+            };
         case 'top':
-            return { left: cx, top: bounds.y, tx: '-50%', ty: '0%' };
+            return {
+                posStyle: { left: `${cx}%`, top: `${bounds.y}%` },
+                tx: '-50%',
+                ty: '0%',
+                originX: '50%',
+                originY: '0%',
+            };
         case 'top-right':
-            return { left: bounds.x + bounds.width, top: bounds.y, tx: '-100%', ty: '0%' };
+            return {
+                posStyle: { right: `${rightInset}%`, top: `${bounds.y}%` },
+                tx: '0%',
+                ty: '0%',
+                originX: '100%',
+                originY: '0%',
+            };
         case 'left':
-            return { left: bounds.x, top: cy, tx: '0%', ty: '-50%' };
+            return {
+                posStyle: { left: `${bounds.x}%`, top: `${cy}%` },
+                tx: '0%',
+                ty: '-50%',
+                originX: '0%',
+                originY: '50%',
+            };
         case 'right':
-            return { left: bounds.x + bounds.width, top: cy, tx: '-100%', ty: '-50%' };
+            return {
+                posStyle: { right: `${rightInset}%`, top: `${cy}%` },
+                tx: '0%',
+                ty: '-50%',
+                originX: '100%',
+                originY: '50%',
+            };
         case 'bottom-left':
-            return { left: bounds.x, top: bounds.y + bounds.height, tx: '0%', ty: '-100%' };
+            return {
+                posStyle: { left: `${bounds.x}%`, bottom: `${bottomInset}%` },
+                tx: '0%',
+                ty: '0%',
+                originX: '0%',
+                originY: '100%',
+            };
         case 'bottom':
-            return { left: cx, top: bounds.y + bounds.height, tx: '-50%', ty: '-100%' };
+            return {
+                posStyle: { left: `${cx}%`, bottom: `${bottomInset}%` },
+                tx: '-50%',
+                ty: '0%',
+                originX: '50%',
+                originY: '100%',
+            };
         case 'bottom-right':
             return {
-                left: bounds.x + bounds.width,
-                top: bounds.y + bounds.height,
-                tx: '-100%',
-                ty: '-100%',
+                posStyle: { right: `${rightInset}%`, bottom: `${bottomInset}%` },
+                tx: '0%',
+                ty: '0%',
+                originX: '100%',
+                originY: '100%',
             };
         case 'center':
         default:
-            return { left: cx, top: cy, tx: '-50%', ty: '-50%' };
+            return {
+                posStyle: { left: `${cx}%`, top: `${cy}%` },
+                tx: '-50%',
+                ty: '-50%',
+                originX: '50%',
+                originY: '50%',
+            };
     }
 }
 
-function toCssLength(value: number | string | undefined): string {
+function resolveStackedAnchorStyle(anchor: BreakoutAnchor): React.CSSProperties {
+    switch (anchor) {
+        case 'top-left':
+            return { top: 8, left: 8 };
+        case 'top':
+            return { top: 8, left: '50%', transform: 'translateX(-50%)' };
+        case 'top-right':
+            return { top: 8, right: 8 };
+        case 'left':
+            return { top: '50%', left: 8, transform: 'translateY(-50%)' };
+        case 'right':
+            return { top: '50%', right: 8, transform: 'translateY(-50%)' };
+        case 'bottom-left':
+            return { bottom: 8, left: 8 };
+        case 'bottom':
+            return { bottom: 8, left: '50%', transform: 'translateX(-50%)' };
+        case 'bottom-right':
+            return { bottom: 8, right: 8 };
+        case 'center':
+        default:
+            return { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
+    }
+}
+
+function toCssLength(value: number | string | undefined, scale = 1): string {
     if (value === undefined) return '0px';
-    if (typeof value === 'number') return `${Number.isFinite(value) ? value : 0}px`;
+    if (typeof value === 'number') {
+        const n = Number.isFinite(value) ? value * scale : 0;
+        return `${Number(n.toFixed(2))}px`;
+    }
     return value;
 }
 
@@ -153,6 +244,7 @@ export const KomaBreakout: React.FC<KomaBreakoutProps> = ({
     whiteBacking = false,
     backingColor,
     backingSize = 5,
+    scaleWithPage = true,
     zIndex,
     className = '',
     style,
@@ -168,16 +260,20 @@ export const KomaBreakout: React.FC<KomaBreakoutProps> = ({
     const backingFilterStyle = whiteBacking ? `url(#${filterId})` : undefined;
 
     if (!pageCtx || !panelCtx || pageCtx.mode === 'stack') {
+        const isDialogueOverlay = layer === 'dialogue' && pageCtx?.mode === 'stack';
+        const anchorStyle = isDialogueOverlay ? resolveStackedAnchorStyle(anchor) : undefined;
         const inlineStyle: React.CSSProperties = {
+            ...anchorStyle,
             ...(backingFilterStyle ? { filter: backingFilterStyle } : {}),
             ...(zIndex !== undefined ? { zIndex } : {}),
             ...style,
         };
+        const stackedClass = isDialogueOverlay
+            ? styles.breakoutStackedOverlay
+            : styles.breakoutStacked;
         return (
             <div
-                className={
-                    className ? `${styles.breakoutStacked} ${className}` : styles.breakoutStacked
-                }
+                className={className ? `${stackedClass} ${className}` : stackedClass}
                 data-manga-breakout="stacked"
                 data-manga-layer={layer}
                 style={inlineStyle}
@@ -198,8 +294,9 @@ export const KomaBreakout: React.FC<KomaBreakoutProps> = ({
     if (!host) return null;
 
     const coords = resolveAnchorCoordinates(anchor, panelCtx.panel.boundsPercent);
-    const ox = toCssLength(offset?.x);
-    const oy = toCssLength(offset?.y);
+    const effectiveScale = scaleWithPage ? pageCtx.pageScale : 1;
+    const ox = toCssLength(offset?.x, effectiveScale);
+    const oy = toCssLength(offset?.y, effectiveScale);
 
     const resolvedEscape = mapLogicalEdges(
         escapeEdges,
@@ -214,9 +311,12 @@ export const KomaBreakout: React.FC<KomaBreakoutProps> = ({
     );
 
     const portalStyle: React.CSSProperties = {
-        left: `${coords.left}%`,
-        top: `${coords.top}%`,
-        transform: `translate(calc(${coords.tx} + ${ox}), calc(${coords.ty} + ${oy}))`,
+        ...coords.posStyle,
+        transformOrigin: `${coords.originX} ${coords.originY}`,
+        transform:
+            effectiveScale !== 1
+                ? `translate(calc(${coords.tx} + ${ox}), calc(${coords.ty} + ${oy})) scale(${effectiveScale})`
+                : `translate(calc(${coords.tx} + ${ox}), calc(${coords.ty} + ${oy}))`,
         ...(backingFilterStyle ? { filter: backingFilterStyle } : {}),
         ...(zIndex !== undefined ? { zIndex } : {}),
         ...style,
@@ -368,9 +468,13 @@ export const KomaInset: React.FC<KomaInsetProps> = ({
                   borderRadius: shape === 'circle' ? '50%' : borderStyle === 'rounded' ? 12 : 0,
               };
 
+    const stackedInsetWidth = clamp(safeW * 2.3, 48, 82, 64);
+
     const outerStyle: React.CSSProperties = isStacked
         ? {
-              padding: safeGutter,
+              width: `${stackedInsetWidth}%`,
+              aspectRatio: `${safeW} / ${safeH}`,
+              padding: isPolyShape ? 0 : safeGutter,
               background: isPolyShape ? 'transparent' : haloColor,
               borderRadius: shape === 'circle' ? '50%' : undefined,
               ...(zIndex !== undefined ? { zIndex } : {}),
@@ -533,6 +637,8 @@ export const KomaCutIn: React.FC<KomaCutInProps> = ({
     const resolvedInk = borderColor ?? pageCtx?.inkColor ?? '#111111';
     const isStacked = pageCtx?.mode === 'stack';
 
+    const stackedStripAspect = Number(clamp(82 / Math.max(8, safeH), 2.2, 4.5, 3.2).toFixed(2));
+
     const stripContent = (
         <div
             role="region"
@@ -545,6 +651,7 @@ export const KomaCutIn: React.FC<KomaCutInProps> = ({
             style={
                 isStacked
                     ? {
+                          aspectRatio: `${stackedStripAspect} / 1`,
                           paddingTop: safeHalo,
                           paddingBottom: safeHalo,
                           background: resolvedHalo,
