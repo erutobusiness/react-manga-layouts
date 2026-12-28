@@ -1,6 +1,6 @@
 {
   "name": "react-manga-layouts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency React layout engine for Japanese manga panel grids, slanted uniform gutters, full-bleed spreads, breakout layers, guided reading, and vertical-scroll Webtoons",
   "keywords": [
     "react",

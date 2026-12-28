@@ -2,6 +2,15 @@
 
 All notable changes to `react-manga-layouts` are documented in this file.
 
+## [0.1.1] - 2026-12-28
+
+### Fixed
+- **Proportional Breakout & Dialogue Scaling (`MangaPage` / `KomaBreakout`)**: `MangaPage` now continuously measures its rendered width via `ResizeObserver` and exposes `--koma-page-scale` (`renderedWidth / referenceWidth`). `KomaBreakout` scales breakout cutouts, speech bubbles, and numeric `offset` values proportionally (`scaleWithPage`, enabled by default) and anchors right/bottom portals using `right`/`bottom` CSS insets so breakouts never collide or trigger horizontal mobile overflow across desktop spreads and mobile viewports.
+- **Responsive Stack Mode Fidelity (`KomaBreakout` / `KomaCutIn` / `KomaInset`)**: In `responsive="stack"` / narrow `responsive="auto"` mode, `layer="dialogue"` overlays cleanly onto panel corners instead of pushing blank whitespace beneath art, `layer="breakout"` centers cleanly, `KomaCutIn` preserves a horizontal strip `aspect-ratio`, `KomaInset` scales proportionally and centers, and reading-order badges render cleanly above corner overlays.
+- **Mobile `MangaReader` Ergonomics**: `MangaReader` now automatically adapts `spread` mode to full-width single-page stepping below `spreadBreakpoint` (default `640px`, exposed via `data-reader-effective-mode`) and wraps the footer scrubber and prev/next controls cleanly via CSS Container Queries so narrow 390px screens experience zero button clipping.
+- **Webtoon Zero Horizontal Overflow**: Added `overflow-x: clip` to `WebtoonStrip` and `WebtoonStickyScene` (plus `overflow: clip` to `KomaCutIn`'s viewport clip) to prevent scaled sticky backdrops and diagonal cut-ins from widening mobile viewports while preserving `position: sticky`.
+- **Automated Mobile 390×844 Visual QA**: Added permanent mobile emulation checks (45/45 Visual QA checks) and unit tests covering stack-mode breakouts/insets/cut-ins and responsive reader adaptation.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added
